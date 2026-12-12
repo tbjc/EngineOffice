@@ -219,6 +219,8 @@ declara sin criterio de aceptación y sin el registro de procedencia del ADR 004
 | --- | --- | --- | --- |
 | 8.0 | Marco legal y procedencia | Fuentes admitidas, prácticas prohibidas, plantilla de procedencia por incremento y dependencias candidatas documentadas | Hecho |
 | 8.1 | Excel: reordenar hojas y exportar CSV | `Move` cambia el orden de las pestañas sin romper nombres locales ni la pestaña activa; `ExportCsv` escribe los valores almacenados con RFC 4180 | Hecho |
+| 8.2 | Excel: copiar hojas | `Copy` duplica celdas, fórmulas, estilos, diseño, hipervínculos y nombres locales en una parte nueva; una hoja con partes relacionadas se rechaza sin dejar residuos | Hecho |
 
 Resultados reales: `docs/adr/0044-clean-room-and-provenance.md`,
-`docs/adr/0045-excel-sheet-order-and-csv.md` y `docs/risks-and-dependencies.md`.
+`docs/adr/0045-excel-sheet-order-and-csv.md`, `docs/adr/0046-excel-worksheet-copy.md` y
+`docs/risks-and-dependencies.md`.

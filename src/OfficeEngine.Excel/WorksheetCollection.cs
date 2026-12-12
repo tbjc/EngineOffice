@@ -144,6 +144,89 @@ public sealed class WorksheetCollection : IReadOnlyList<Worksheet>
         ExcelFormula.RequestRecalculation(_workbook);
     }
 
+    /// <summary>Copies a worksheet to a new worksheet at the end of the workbook.</summary>
+    /// <param name="sourceName">The name of the worksheet to copy (case-insensitive).</param>
+    /// <param name="newName">
+    /// The name of the copy. It follows the same rules as <see cref="Add"/> and cannot match the name
+    /// of an existing worksheet.
+    /// </param>
+    /// <returns>The new worksheet.</returns>
+    /// <remarks>
+    /// <para>
+    /// The copy takes the cells (values, formulas, styles and number formats), the row and column
+    /// layout, frozen panes, merged cells, filters, validations, print settings, internal hyperlinks
+    /// and external hyperlinks of the source. Local defined names are copied and scoped to the copy;
+    /// a leading reference to the source sheet is rewritten to the new name.
+    /// </para>
+    /// <para>
+    /// A worksheet that has related parts this version does not duplicate (tables, drawings, images,
+    /// charts, comments, controls or a background picture) cannot be copied. The copy is always
+    /// visible and is not selected: the active tab does not change.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="sourceName"/> is empty or there is no worksheet with that name, or
+    /// <paramref name="newName"/> is empty, too long, contains invalid characters or already exists.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">The source worksheet has parts that cannot be copied.</exception>
+    /// <exception cref="InvalidOfficeFileException">The source worksheet part is not readable.</exception>
+    /// <exception cref="ObjectDisposedException">The workbook has been disposed.</exception>
+    public Worksheet Copy(string sourceName, string newName)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(sourceName);
+        _workbook.ThrowIfDisposed();
+
+        List<S.Sheet> sheets = SheetElements();
+        S.Sheet sourceSheet = sheets.FirstOrDefault(
+                sheet => string.Equals(sheet.Name?.Value, sourceName, StringComparison.OrdinalIgnoreCase))
+            ?? throw new ArgumentException(
+                $"The workbook does not contain a worksheet named '{sourceName}'.", nameof(sourceName));
+
+        SheetName.Validate(newName);
+        SheetName.EnsureUnique(_workbook, newName);
+
+        Worksheet source = new(_workbook, sourceSheet);
+        WorksheetPart sourcePart = source.Part();
+        string sourceLabel = sourceSheet.Name?.Value ?? sourceName;
+        EnsureCopyable(sourcePart, sourceLabel);
+
+        S.Worksheet clone = (S.Worksheet)(sourcePart.Worksheet
+            ?? throw new InvalidOfficeFileException($"Worksheet '{sourceLabel}' has no readable worksheet part."))
+            .CloneNode(deep: true);
+
+        WorksheetPart targetPart = _workbook.WorkbookPart.AddNewPart<WorksheetPart>();
+        try
+        {
+            targetPart.Worksheet = clone;
+            CopyHyperlinkRelationships(sourcePart, targetPart, clone, sourceLabel);
+        }
+        catch
+        {
+            _workbook.WorkbookPart.DeletePart(targetPart);
+            throw;
+        }
+
+        // A selected tab in the copy would group it with the source sheet in Excel, so the copy is
+        // left unselected.
+        foreach (S.SheetView view in clone.SheetViews?.Elements<S.SheetView>() ?? [])
+        {
+            view.TabSelected = null;
+        }
+
+        uint sourceIndex = (uint)sheets.IndexOf(sourceSheet);
+        uint targetIndex = (uint)sheets.Count;
+        S.Sheet copiedSheet = new()
+        {
+            Name = newName,
+            SheetId = NextSheetId(),
+            Id = _workbook.WorkbookPart.GetIdOfPart(targetPart),
+        };
+
+        _workbook.Sheets().AppendChild(copiedSheet);
+        CopyLocalNames(sourceIndex, targetIndex, sourceLabel, newName);
+        return new Worksheet(_workbook, copiedSheet);
+    }
+
     /// <summary>Removes a worksheet by name.</summary>
     /// <param name="name">The name of the worksheet to remove (case-insensitive).</param>
     /// <returns><see langword="true"/> when a worksheet was removed.</returns>
@@ -192,6 +275,98 @@ public sealed class WorksheetCollection : IReadOnlyList<Worksheet>
     }
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+    private const string HyperlinkRelationshipType =
+        "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink";
+
+    private static void EnsureCopyable(WorksheetPart part, string sheetName)
+    {
+        if (part.Parts.Any())
+        {
+            throw new InvalidOperationException(
+                $"Worksheet '{sheetName}' cannot be copied because it has related parts that this " +
+                "version does not duplicate (tables, drawings, images, charts, comments, controls or " +
+                "a background picture).");
+        }
+
+        foreach (ExternalRelationship relationship in part.ExternalRelationships)
+        {
+            if (!string.Equals(relationship.RelationshipType, HyperlinkRelationshipType, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    $"Worksheet '{sheetName}' cannot be copied because it has relationships that this " +
+                    "version does not duplicate.");
+            }
+        }
+    }
+
+    private static void CopyHyperlinkRelationships(
+        WorksheetPart source,
+        WorksheetPart target,
+        S.Worksheet clonedWorksheet,
+        string sheetName)
+    {
+        Dictionary<string, string> ids = new(StringComparer.Ordinal);
+        foreach (S.Hyperlink hyperlink in clonedWorksheet.Descendants<S.Hyperlink>())
+        {
+            if (hyperlink.Id?.Value is not string oldId)
+            {
+                continue;
+            }
+
+            if (!ids.TryGetValue(oldId, out string? newId))
+            {
+                HyperlinkRelationship? relationship = source.HyperlinkRelationships
+                    .FirstOrDefault(candidate => string.Equals(candidate.Id, oldId, StringComparison.Ordinal));
+                if (relationship is null)
+                {
+                    throw new InvalidOfficeFileException(
+                        $"Worksheet '{sheetName}' has a hyperlink that does not point to an external target.");
+                }
+
+                newId = target.AddHyperlinkRelationship(relationship.Uri, isExternal: true).Id;
+                ids.Add(oldId, newId);
+            }
+
+            hyperlink.Id = newId;
+        }
+    }
+
+    private void CopyLocalNames(uint sourceIndex, uint targetIndex, string sourceName, string newName)
+    {
+        S.DefinedNames? names = _workbook.WorkbookPart.Workbook?.GetFirstChild<S.DefinedNames>();
+        if (names is null)
+        {
+            return;
+        }
+
+        string targetPrefix = ExcelDefinedNames.QuoteSheetName(newName) + "!";
+        string quotedSourcePrefix = "'" + sourceName.Replace("'", "''", StringComparison.Ordinal) + "'!";
+        string plainSourcePrefix = sourceName + "!";
+
+        foreach (S.DefinedName element in names.Elements<S.DefinedName>().ToList())
+        {
+            if (element.LocalSheetId?.Value != sourceIndex)
+            {
+                continue;
+            }
+
+            S.DefinedName copy = (S.DefinedName)element.CloneNode(deep: true);
+            copy.LocalSheetId = targetIndex;
+
+            string text = element.Text;
+            if (text.StartsWith(quotedSourcePrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                copy.Text = targetPrefix + text[quotedSourcePrefix.Length..];
+            }
+            else if (text.StartsWith(plainSourcePrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                copy.Text = targetPrefix + text[plainSourcePrefix.Length..];
+            }
+
+            names.AppendChild(copy);
+        }
+    }
 
     private uint NextSheetId()
     {

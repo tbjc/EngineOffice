@@ -21,6 +21,7 @@ Un libro se crea en memoria, se edita y se guarda. Las hojas se añaden, se reno
 | `Worksheets.Add(string name)` | Añade una hoja al final. |
 | `Worksheets.Remove(string name)` | Elimina una hoja por su nombre. |
 | `Worksheets.Move(int fromIndex, int toIndex)` | Cambia el orden de las hojas (índices basados en cero). |
+| `Worksheets.Copy(string sourceName, string newName)` | Copia una hoja al final del libro. |
 | `Worksheets["Resumen"]`, `Worksheets[0]` | Una hoja por nombre o por posición. |
 | `Worksheet.ExportCsv(string path)` / `ExportCsv(Stream destination)` | Exporta la hoja a CSV. |
 | `Workbook.Diagnostics` | Lo que se ha encontrado y no se modela. |
@@ -72,6 +73,9 @@ almacenado, no su texto.
 - El nombre de una hoja no puede repetirse, ni llevar `\ / ? * [ ] :`, ni pasar de 31 caracteres.
 - Al reordenar con `Worksheets.Move`, los nombres definidos de una hoja y la pestaña activa siguen
   apuntando a la misma hoja.
+- `Worksheets.Copy` copia celdas, fórmulas, estilos, diseño, paneles, hipervínculos y nombres locales.
+  Si la hoja tiene tablas, dibujos, imágenes, gráficos, comentarios, controles o una imagen de fondo,
+  lanza `InvalidOperationException` y no modifica el libro.
 - El CSV no conserva tipos: un texto que parece un número se convierte en número al abrirlo en
   Excel, y un texto que empieza por `=` puede interpretarse como fórmula. No se escapa por defecto
   porque eso alteraría el dato.
