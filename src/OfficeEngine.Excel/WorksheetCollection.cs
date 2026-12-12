@@ -95,6 +95,55 @@ public sealed class WorksheetCollection : IReadOnlyList<Worksheet>
         return new Worksheet(_workbook, sheet);
     }
 
+    /// <summary>Moves a worksheet to another position in the workbook.</summary>
+    /// <param name="fromIndex">The zero-based position of the worksheet to move.</param>
+    /// <param name="toIndex">The zero-based destination position.</param>
+    /// <remarks>
+    /// The order of <see cref="WorksheetCollection"/> is the tab order of the workbook. Names scoped
+    /// to a worksheet and the workbook view keep pointing at the same worksheet after the move.
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="fromIndex"/> or <paramref name="toIndex"/> is out of range.
+    /// </exception>
+    /// <exception cref="ObjectDisposedException">The workbook has been disposed.</exception>
+    public void Move(int fromIndex, int toIndex)
+    {
+        _workbook.ThrowIfDisposed();
+        List<S.Sheet> before = SheetElements();
+        if (fromIndex < 0 || fromIndex >= before.Count)
+        {
+            throw new ArgumentOutOfRangeException(nameof(fromIndex));
+        }
+
+        if (toIndex < 0 || toIndex >= before.Count)
+        {
+            throw new ArgumentOutOfRangeException(nameof(toIndex));
+        }
+
+        if (fromIndex == toIndex)
+        {
+            return;
+        }
+
+        List<S.Sheet> after = new(before);
+        S.Sheet moved = after[fromIndex];
+        after.RemoveAt(fromIndex);
+        after.Insert(toIndex, moved);
+
+        moved.Remove();
+        if (toIndex == after.Count - 1)
+        {
+            _workbook.Sheets().AppendChild(moved);
+        }
+        else
+        {
+            _workbook.Sheets().InsertBefore(moved, after[toIndex + 1]);
+        }
+
+        _workbook.RemapSheetPositions(before, after);
+        ExcelFormula.RequestRecalculation(_workbook);
+    }
+
     /// <summary>Removes a worksheet by name.</summary>
     /// <param name="name">The name of the worksheet to remove (case-insensitive).</param>
     /// <returns><see langword="true"/> when a worksheet was removed.</returns>

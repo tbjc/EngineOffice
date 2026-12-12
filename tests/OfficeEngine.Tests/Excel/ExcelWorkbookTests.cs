@@ -1,10 +1,15 @@
 using OfficeEngine.Excel;
 using OfficeEngine.Tests.Support;
+using DocumentFormat.OpenXml.Packaging;
+using S = DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeEngine.Tests.Excel;
 
 public sealed class ExcelWorkbookTests
 {
+    private static readonly string[] MovedOrder = ["B", "C", "Sheet1"];
+    private static readonly string[] OriginalOrder = ["Sheet1", "B", "C"];
+
     [Fact]
     public void Create_HasSingleDefaultWorksheet()
     {
@@ -234,5 +239,102 @@ public sealed class ExcelWorkbookTests
 
         using MemoryStream readOnly = new([], writable: false);
         Assert.Throws<ArgumentException>(() => workbook.Save(readOnly));
+    }
+
+    [Fact]
+    public void Worksheets_Move_ChangesTheTabOrderAndSurvivesTheRoundTrip()
+    {
+        byte[] bytes;
+        using (ExcelWorkbook workbook = ExcelWorkbook.Create())
+        {
+            workbook.Worksheets.Add("B");
+            workbook.Worksheets.Add("C");
+
+            workbook.Worksheets.Move(0, 2);
+            Assert.Equal(MovedOrder, workbook.Worksheets.Select(s => s.Name));
+
+            workbook.Worksheets.Move(2, 0);
+            Assert.Equal(OriginalOrder, workbook.Worksheets.Select(s => s.Name));
+
+            workbook.Worksheets.Move(1, 1);
+            Assert.Equal(OriginalOrder, workbook.Worksheets.Select(s => s.Name));
+
+            bytes = SaveBytes.ToBytes(workbook);
+        }
+
+        Assert.Empty(OoxmlValidation.ValidateXlsx(bytes));
+        Assert.Contains(
+            "fullCalcOnLoad=\"1\"",
+            TestPackage.ReadEntryText(bytes, "xl/workbook.xml"),
+            StringComparison.Ordinal);
+        using ExcelWorkbook reopened = ExcelWorkbook.Open(TestPackage.ToStream(bytes));
+        Assert.Equal(OriginalOrder, reopened.Worksheets.Select(s => s.Name));
+    }
+
+    [Fact]
+    public void Worksheets_Move_RejectsIndicesOutsideTheCollection()
+    {
+        using ExcelWorkbook workbook = ExcelWorkbook.Create();
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => workbook.Worksheets.Move(-1, 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => workbook.Worksheets.Move(0, 1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => workbook.Worksheets.Move(1, 0));
+    }
+
+    [Fact]
+    public void Worksheets_Move_KeepsLocalNamesWithTheirSheet()
+    {
+        byte[] bytes;
+        using (ExcelWorkbook workbook = ExcelWorkbook.Create())
+        {
+            Worksheet second = workbook.Worksheets.Add("Segunda");
+            second["A1"].Value = 7;
+            second.AddLocalNamedRange("Dato", "A1");
+
+            workbook.Worksheets.Move(1, 0);
+
+            ExcelDefinedName name = workbook.FindDefinedName("Dato")!;
+            Assert.Equal("Segunda", name.Scope!.Name);
+            Assert.Equal("A1", name.Range);
+
+            bytes = SaveBytes.ToBytes(workbook);
+        }
+
+        using ExcelWorkbook reopened = ExcelWorkbook.Open(TestPackage.ToStream(bytes));
+        ExcelDefinedName reopenedName = reopened.FindDefinedName("Dato")!;
+        Assert.Equal("Segunda", reopenedName.Scope!.Name);
+        Assert.Equal("A1", reopenedName.Range);
+    }
+
+    [Fact]
+    public void Worksheets_Move_KeepsTheActiveTabOnTheSameSheet()
+    {
+        byte[] bytes;
+        using (ExcelWorkbook seed = ExcelWorkbook.Create())
+        {
+            seed.Worksheets.Add("B");
+            bytes = SaveBytes.ToBytes(seed);
+        }
+
+        using (MemoryStream stream = new(bytes.Length + 1024))
+        {
+            stream.Write(bytes);
+            stream.Position = 0;
+            using (SpreadsheetDocument document = SpreadsheetDocument.Open(stream, isEditable: true))
+            {
+                WorkbookPart workbookPart = document.WorkbookPart!;
+                workbookPart.Workbook!.BookViews = new S.BookViews(
+                    new S.WorkbookView { ActiveTab = 1U, FirstSheet = 1U });
+                document.Save();
+                bytes = stream.ToArray();
+            }
+        }
+
+        using ExcelWorkbook workbook = ExcelWorkbook.Open(TestPackage.ToStream(bytes));
+        workbook.Worksheets.Move(0, 1);
+
+        string workbookXml = TestPackage.ReadEntryText(SaveBytes.ToBytes(workbook), "xl/workbook.xml");
+        Assert.Contains("activeTab=\"0\"", workbookXml, StringComparison.Ordinal);
+        Assert.Contains("firstSheet=\"0\"", workbookXml, StringComparison.Ordinal);
     }
 }

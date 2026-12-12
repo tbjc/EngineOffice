@@ -286,11 +286,12 @@ public sealed class Cell
     {
         _workbook.ThrowIfDisposed();
         S.Cell? cell = _worksheet.FindCell(_column, _row);
-        if (cell is null)
-        {
-            return null;
-        }
+        return cell is null ? null : ReadStoredValue(_workbook, cell);
+    }
 
+    /// <summary>Reads the value of a stored cell without looking the cell up by its reference.</summary>
+    internal static object? ReadStoredValue(ExcelWorkbook workbook, S.Cell cell)
+    {
         S.CellValues? dataType = cell.DataType?.Value;
 
         if (dataType == S.CellValues.InlineString)
@@ -309,11 +310,13 @@ public sealed class Cell
 
             if (!int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out int index))
             {
-                throw new InvalidOfficeFileException($"Cell {Reference} has an invalid shared string index '{raw}'.");
+                throw new InvalidOfficeFileException(
+                    $"Cell {cell.CellReference?.Value} has an invalid shared string index '{raw}'.");
             }
 
-            return _workbook.GetSharedString(index)
-                ?? throw new InvalidOfficeFileException($"Cell {Reference} refers to shared string {index}, which does not exist.");
+            return workbook.GetSharedString(index)
+                ?? throw new InvalidOfficeFileException(
+                    $"Cell {cell.CellReference?.Value} refers to shared string {index}, which does not exist.");
         }
 
         if (dataType == S.CellValues.Boolean)
@@ -336,8 +339,8 @@ public sealed class Cell
             return raw;
         }
 
-        if (ExcelStyles.Resolve(_workbook, cell).IsDateTime &&
-            TryFromSerial(number, _workbook.Uses1904DateSystem, out DateTime dateTime))
+        if (ExcelStyles.Resolve(workbook, cell).IsDateTime &&
+            TryFromSerial(number, workbook.Uses1904DateSystem, out DateTime dateTime))
         {
             return dateTime;
         }

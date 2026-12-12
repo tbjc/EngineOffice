@@ -207,3 +207,18 @@ reproducibles y matriz actualizada.
 
 NuGet, versionado semántico, changelog, guía de inicio, referencia de API, ejemplos
 (`OfficeEngine.Samples`), SBOM y avisos de licencias de terceros.
+
+## Fase 8 — Ampliación funcional — **En curso**
+
+Amplía el alcance hacia las capacidades que hoy están marcadas como no iniciadas o limitadas en la
+matriz. Orden acordado: **S** (Excel y API básica) → **M** (PDF y seguridad) → **cálculo** →
+**modelo de objetos** → **maquetación**. Cada incremento se detalla al cerrar su alcance; ninguno se
+declara sin criterio de aceptación y sin el registro de procedencia del ADR 0044.
+
+| # | Incremento | Criterio de aceptación | Estado |
+| --- | --- | --- | --- |
+| 8.0 | Marco legal y procedencia | Fuentes admitidas, prácticas prohibidas, plantilla de procedencia por incremento y dependencias candidatas documentadas | Hecho |
+| 8.1 | Excel: reordenar hojas y exportar CSV | `Move` cambia el orden de las pestañas sin romper nombres locales ni la pestaña activa; `ExportCsv` escribe los valores almacenados con RFC 4180 | Hecho |
+
+Resultados reales: `docs/adr/0044-clean-room-and-provenance.md`,
+`docs/adr/0045-excel-sheet-order-and-csv.md` y `docs/risks-and-dependencies.md`.

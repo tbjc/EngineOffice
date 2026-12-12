@@ -3,7 +3,9 @@
 Librería .NET independiente para **crear, leer, editar y guardar** documentos Word (`.docx`) y
 libros Excel (`.xlsx`), y para **convertirlos a PDF** con un motor externo detrás de una interfaz.
 
-> **Estado: fases 0 a 6 completadas; la fase 7 (publicación) está pendiente.** La Fase 2 cubre Word
+> **Estado: fases 0 a 6 completadas; la fase 7 (publicación) está pendiente.** La Fase 8
+> (ampliación funcional) está en curso: el 8.0 fija el marco legal y de procedencia y el 8.1
+> reordena hojas y exporta a CSV. La Fase 2 cubre Word
 > (formato de carácter y de párrafo, tabulaciones, saltos, estilos —referencias y catálogo de solo
 > lectura—, listas numeradas y con viñetas, tablas —estructura, contenido, propiedades y combinación
 > de celdas—, secciones —tamaño/orientación y márgenes—, encabezados y pies por sección, imágenes
@@ -109,7 +111,8 @@ libros Excel (`.xlsx`), y para **convertirlos a PDF** con un motor externo detr�
 
 **Excel**
 
-- Crear un libro, añadir/eliminar/renombrar hojas.
+- Crear un libro, añadir/eliminar/renombrar hojas y **reordenarlas** (`Worksheets.Move`).
+- **Exportar una hoja a CSV** (`Worksheet.ExportCsv`): valores almacenados, RFC 4180, UTF-8 con BOM.
 - Leer y escribir celdas por referencia A1 o por **índice de fila/columna (1-based)**, con texto,
   número, booleano, fecha/hora o vacío; cada `Cell` expone su `Row`, su `Column` y su `Reference`.
 - Leer y escribir **rangos** (`A1:B2`) por referencia o por índices, recorrer sus celdas en orden de
@@ -539,6 +542,8 @@ docs-site/                 Sitio de documentación (Docusaurus): índice, Word, 
 - ADR de medición de rendimiento y regresión de round-trip: [`docs/adr/0041-benchmarks-and-round-trip-regression.md`](docs/adr/0041-benchmarks-and-round-trip-regression.md)
 - ADR de conversión de los formatos heredados: [docs/adr/0042-legacy-format-conversion.md](docs/adr/0042-legacy-format-conversion.md)
 - ADR del motor de fórmulas: [docs/adr/0043-formula-engine.md](docs/adr/0043-formula-engine.md)
+- ADR de reimplementación limpia y procedencia: [docs/adr/0044-clean-room-and-provenance.md](docs/adr/0044-clean-room-and-provenance.md)
+- ADR de reordenar hojas y exportar CSV: [docs/adr/0045-excel-sheet-order-and-csv.md](docs/adr/0045-excel-sheet-order-and-csv.md)
 - Matriz de fórmulas soportadas: [docs/formula-matrix.md](docs/formula-matrix.md)
 - Reglas de desarrollo: [`AGENT.md`](AGENT.md) · Especificación funcional: [`PROMPT.md`](PROMPT.md)
 

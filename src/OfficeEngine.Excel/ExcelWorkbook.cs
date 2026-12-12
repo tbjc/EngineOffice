@@ -337,6 +337,40 @@ public sealed class ExcelWorkbook : IDisposable
         }
     }
 
+    /// <summary>
+    /// Keeps the worksheet-scoped names and the workbook view pointing at the same worksheets after
+    /// the order of the sheet collection has changed.
+    /// </summary>
+    internal void RemapSheetPositions(List<S.Sheet> before, List<S.Sheet> after)
+    {
+        S.DefinedNames? names = WorkbookPart.Workbook?.GetFirstChild<S.DefinedNames>();
+        if (names is not null)
+        {
+            foreach (S.DefinedName element in names.Elements<S.DefinedName>())
+            {
+                if (element.LocalSheetId?.Value is uint local && local < before.Count)
+                {
+                    element.LocalSheetId = (uint)after.IndexOf(before[(int)local]);
+                }
+            }
+        }
+
+        S.BookViews? views = WorkbookPart.Workbook?.BookViews;
+        if (views is not null)
+        {
+            foreach (S.WorkbookView view in views.Elements<S.WorkbookView>())
+            {
+                view.ActiveTab = Remap(view.ActiveTab?.Value);
+                view.FirstSheet = Remap(view.FirstSheet?.Value);
+            }
+        }
+
+        uint? Remap(uint? index)
+            => index is uint value && value < before.Count
+                ? (uint)after.IndexOf(before[(int)value])
+                : index;
+    }
+
     internal uint NextTableId()
     {
         uint max = 0;
@@ -600,7 +634,7 @@ public sealed class ExcelWorkbook : IDisposable
         }
     }
 
-    private static void TryDelete(string path)
+    internal static void TryDelete(string path)
     {
         try
         {

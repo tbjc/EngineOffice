@@ -12,7 +12,7 @@ Leyenda:
 > Regla: una capacidad no sube a *Implementado* o *Probado* sin evidencia real. El contenedor
 > ZIP poder abrirse **no** cuenta como prueba.
 
-Última actualización: 2026-10-21 (tras los incrementos 6.1 y 6.2 de la Fase 6).
+Última actualización: 2026-12-12 (tras el incremento 8.1 de la Fase 8).
 
 ## Núcleo (OfficeEngine.Core)
 
@@ -191,7 +191,7 @@ Leyenda:
 | Hojas: añadir | Probado | `Worksheets_Add_AppendsAndIsAddressableByName` |
 | Hojas: eliminar | Probado | `Worksheets_Remove_DeletesSheetButNotTheLastOne` |
 | Hojas: renombrar | Probado | `Worksheets_Rename_ValidatesUniquenessButAllowsCaseChange` |
-| Hojas: reordenar | No iniciado | |
+| Hojas: reordenar | Probado | `ExcelWorkbookTests.Worksheets_Move_ChangesTheTabOrderAndSurvivesTheRoundTrip`, `...Move_KeepsLocalNamesWithTheirSheet`, `...Move_KeepsTheActiveTabOnTheSameSheet` |
 | Validación de nombres de hoja | Probado | `Worksheets_Add_RejectsDuplicateAndInvalidNames` |
 | Celdas por dirección A1 | Probado | `ExcelWorkbookTests` (varios) |
 | Celdas por índice de fila/columna (1-based) | Probado | `ExcelCellIndexTests.CellIndexer_*`, `...CellHandle_ReportsTheRowAndColumnOfItsReference`, `ExcelInteropTests.ProducedPackage_WithCellWrittenByIndex_IsValidAndReadableByTheSdk` |
@@ -256,7 +256,7 @@ Leyenda:
 | Diagnóstico de contenido no modelado | Probado | idem |
 | Detección de fila sin índice (archivo malformado) | Probado | `OpenedWorkbook_WithRowMissingIndex_ThrowsInvalidOfficeFileExceptionInsteadOfReturningNull` |
 | Validación del paquete producido (SDK externo) | Probado | `ExcelInteropTests.ProducedPackage_IsAValidSpreadsheetDocument`, `...ProducedPackage_WithCellStyles_IsValidAndReadableByTheSdk` |
-| Exportación CSV | No iniciado | Auxiliar y opcional |
+| Exportación CSV (hoja, valores y tipos almacenados) | Probado | `ExcelCsvTests.ExportCsv_*`; RFC 4180, UTF-8 con BOM, CRLF; la fórmula aporta su valor almacenado |
 
 ## PDF (OfficeEngine.Pdf)
 

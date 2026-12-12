@@ -1372,6 +1372,145 @@ public sealed class Worksheet
         return false;
     }
 
+    /// <summary>Exports the worksheet to a CSV file.</summary>
+    /// <param name="path">Destination path. The file is overwritten, atomically, when it exists.</param>
+    /// <remarks>
+    /// <para>
+    /// The export covers the rectangle from <c>A1</c> to the last cell that holds a value, so row
+    /// <c>n</c> of the file is row <c>n</c> of the sheet. Empty leading rows and columns are
+    /// therefore written as empty fields.
+    /// </para>
+    /// <para>
+    /// The values are the same ones <see cref="Cell.Value"/> returns: text, invariant numbers,
+    /// <c>TRUE</c>/<c>FALSE</c>, Excel errors and dates in <c>yyyy-MM-dd HH:mm:ss</c> form. A formula
+    /// contributes its cached value, and nothing at all when it has none. Fields are quoted and
+    /// escaped according to RFC 4180; the file is UTF-8 with a byte order mark so that Excel detects
+    /// the encoding, and the line ending is CRLF.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="ArgumentException"><paramref name="path"/> is empty.</exception>
+    /// <exception cref="InvalidOfficeFileException">A stored row or cell is malformed.</exception>
+    /// <exception cref="ObjectDisposedException">The workbook has been disposed.</exception>
+    public void ExportCsv(string path)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        _workbook.ThrowIfDisposed();
+
+        string fullPath = Path.GetFullPath(path);
+        string directory = Path.GetDirectoryName(fullPath) ?? ".";
+        string temporaryPath = Path.Combine(directory, $"{Path.GetRandomFileName()}.tmp");
+        try
+        {
+            using (FileStream file = new(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                ExportCsv(file);
+            }
+
+            File.Move(temporaryPath, fullPath, overwrite: true);
+        }
+        catch
+        {
+            ExcelWorkbook.TryDelete(temporaryPath);
+            throw;
+        }
+    }
+
+    /// <summary>Exports the worksheet to a stream as CSV.</summary>
+    /// <param name="destination">The writable destination stream. It is left open.</param>
+    /// <remarks>The format is the same one described in <see cref="ExportCsv(string)"/>.</remarks>
+    /// <exception cref="ArgumentNullException"><paramref name="destination"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="destination"/> is not writable.</exception>
+    /// <exception cref="InvalidOfficeFileException">A stored row or cell is malformed.</exception>
+    /// <exception cref="ObjectDisposedException">The workbook has been disposed.</exception>
+    public void ExportCsv(Stream destination)
+    {
+        _workbook.ThrowIfDisposed();
+        ArgumentNullException.ThrowIfNull(destination);
+        if (!destination.CanWrite)
+        {
+            throw new ArgumentException("The destination stream must be writable.", nameof(destination));
+        }
+
+        S.SheetData sheetData = SheetData();
+        EnsureNoRowsWithoutIndex(sheetData);
+
+        Dictionary<int, Dictionary<int, string>> content = [];
+        int lastRow = 0;
+        int lastColumn = 0;
+        foreach (S.Row row in sheetData.Elements<S.Row>())
+        {
+            int rowIndex = (int)row.RowIndex!.Value;
+            if (rowIndex < 1 || rowIndex > CellReference.MaxRowIndex)
+            {
+                throw new InvalidOfficeFileException(
+                    $"Worksheet '{Name}' has a row with the out-of-range index {rowIndex}.");
+            }
+
+            Dictionary<int, string> cells = [];
+            foreach (S.Cell cell in row.Elements<S.Cell>())
+            {
+                if (cell.CellReference?.Value is not string reference
+                    || !CellReference.TryParse(reference, out int column, out int cellRow)
+                    || cellRow != rowIndex)
+                {
+                    throw new InvalidOfficeFileException(
+                        $"Worksheet '{Name}' has a cell that does not match the position of its row.");
+                }
+
+                string? text = FormatCsvValue(Cell.ReadStoredValue(_workbook, cell));
+                if (string.IsNullOrEmpty(text))
+                {
+                    continue;
+                }
+
+                cells[column] = text;
+                lastColumn = Math.Max(lastColumn, column);
+            }
+
+            if (cells.Count > 0)
+            {
+                content[rowIndex] = cells;
+                lastRow = Math.Max(lastRow, rowIndex);
+            }
+        }
+
+        if (lastColumn == 0)
+        {
+            return;
+        }
+
+        using StreamWriter writer = new(
+            destination,
+            new UTF8Encoding(encoderShouldEmitUTF8Identifier: true),
+            bufferSize: 1024,
+            leaveOpen: true);
+        writer.NewLine = "\r\n";
+        for (int row = 1; row <= lastRow; row++)
+        {
+            if (content.TryGetValue(row, out Dictionary<int, string>? cells))
+            {
+                for (int column = 1; column <= lastColumn; column++)
+                {
+                    if (column > 1)
+                    {
+                        writer.Write(',');
+                    }
+
+                    if (cells.TryGetValue(column, out string? text))
+                    {
+                        writer.Write(EscapeCsv(text));
+                    }
+                }
+            }
+            else
+            {
+                writer.Write(new string(',', lastColumn - 1));
+            }
+
+            writer.WriteLine();
+        }
+    }
+
     /// <inheritdoc />
     public override string ToString() => Name;
 
@@ -1766,6 +1905,29 @@ public sealed class Worksheet
         }
 
         return result;
+    }
+
+    private static string? FormatCsvValue(object? value) => value switch
+    {
+        null => null,
+        string text => text,
+        bool flag => flag ? "TRUE" : "FALSE",
+        double number => number.ToString("R", CultureInfo.InvariantCulture),
+        DateTime dateTime => dateTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
+        _ => throw new InvalidOperationException(
+            $"Unexpected cell value type '{value.GetType()}'."),
+    };
+
+    private static string EscapeCsv(string value)
+    {
+        bool needsQuotes = value.Contains(',')
+            || value.Contains('"')
+            || value.Contains('\r')
+            || value.Contains('\n')
+            || (value.Length > 0 && (char.IsWhiteSpace(value[0]) || char.IsWhiteSpace(value[^1])));
+        return needsQuotes
+            ? "\"" + value.Replace("\"", "\"\"", StringComparison.Ordinal) + "\""
+            : value;
     }
 
     private static void ValidateIndex(int value, string parameterName, int max)
