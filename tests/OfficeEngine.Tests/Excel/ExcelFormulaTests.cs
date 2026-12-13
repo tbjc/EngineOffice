@@ -277,4 +277,25 @@ public sealed class ExcelFormulaTests
         Assert.Equal(5d, workbook.EvaluateFormula("=IFNA(A3,\"fallback\")"));
         Assert.Equal(OfficeEngine.Formulas.FormulaError.DivideByZero, workbook.EvaluateFormula("=IFNA(A5,\"fallback\")"));
     }
+
+    [Fact]
+    public void EvaluateFormula_SupportsCountIfAndSumIf()
+    {
+        using ExcelWorkbook workbook = ExcelWorkbook.Create();
+        Worksheet sheet = workbook.Worksheets[0];
+        sheet["A1"].Value = 10d;
+        sheet["A2"].Value = 20d;
+        sheet["A3"].Value = 30d;
+        sheet["A4"].Value = "manzana";
+        sheet["A5"].Value = "pera";
+        sheet["B1"].Value = 1d;
+        sheet["B2"].Value = 2d;
+        sheet["B3"].Value = 3d;
+
+        Assert.Equal(2d, workbook.EvaluateFormula("=COUNTIF(A1:A3,\">15\")"));
+        Assert.Equal(1d, workbook.EvaluateFormula("=COUNTIF(A4:A5,\"manzana\")"));
+        Assert.Equal(2d, workbook.EvaluateFormula("=COUNTIF(A4:A5,\"*a\")"));
+        Assert.Equal(50d, workbook.EvaluateFormula("=SUMIF(A1:A3,\">15\")"));
+        Assert.Equal(5d, workbook.EvaluateFormula("=SUMIF(A1:A3,\">15\",B1:B3)"));
+    }
 }

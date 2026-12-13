@@ -9,7 +9,7 @@ sidebar_label: Matriz de fórmulas
 Publicada con el incremento 6.2 (ADR 0043). Es el contrato exacto de lo que el motor
 `OfficeEngine.Formulas` calcula: lo que no está aquí, **no** se calcula.
 
-Son **36 funciones**, con **69 nombres**: el nombre en inglés y, cuando existe, el de Excel en
+Son **38 funciones**, con **73 nombres**: el nombre en inglés y, cuando existe, el de Excel en
 español.
 
 ## Los nombres en español
@@ -50,6 +50,8 @@ evalúa. El texto de los literales no se toca.
 | `CONTAR` / `COUNT` | 1..n | Cuenta los números. |
 | `CONTARA` / `COUNTA` | 1..n | Cuenta las celdas no vacías. |
 | `CONTAR.BLANCO` / `COUNTBLANK` | 1..n | Cuenta las celdas vacías o con texto vacío. |
+| `CONTAR.SI` / `COUNTIF` | 2 | Cuenta las celdas del rango que cumplen el criterio. |
+| `SUMAR.SI` / `SUMIF` | 2..3 | Suma las celdas que cumplen el criterio (o las del rango de suma). |
 | `Y` / `AND` | 1..n | Verdadero si todos los argumentos lo son. |
 | `O` / `OR` | 1..n | Verdadero si alguno lo es. |
 | `NO` / `NOT` | 1 | Invierte un booleano. |

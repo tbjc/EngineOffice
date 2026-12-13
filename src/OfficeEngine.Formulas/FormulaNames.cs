@@ -19,6 +19,8 @@ internal static class FormulaNames
             ["CONTAR"] = "COUNT",
             ["CONTARA"] = "COUNTA",
             ["CONTAR.BLANCO"] = "COUNTBLANK",
+            ["CONTAR.SI"] = "COUNTIF",
+            ["SUMAR.SI"] = "SUMIF",
             ["Y"] = "AND",
             ["O"] = "OR",
             ["NO"] = "NOT",

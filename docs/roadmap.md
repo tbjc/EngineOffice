@@ -232,6 +232,7 @@ declara sin criterio de aceptación y sin el registro de procedencia del ADR 004
 | 8.11 | PDF: marca de agua | `PdfConversionOptions.Watermark` pasa el texto al motor; la prueba verifica que la opción es aceptada y produce un PDF válido (la presencia visual no se afirma) | Hecho |
 | 8.12 | Excel: protección de libro escribible | `Workbook.Protect/Unprotect` usa el mismo verificador heredado para estructura/ventanas; rechaza contraseña incorrecta y protección moderna | Hecho |
 | 8.13 | Cálculo: COUNTBLANK, ISERR, ISNA, IFNA | Funciones añadidas al motor (inglés/español); `IFNA` evalúa la alternativa solo ante `#N/A` | Hecho |
+| 8.14 | Cálculo: COUNTIF y SUMIF | Criterios numéricos, comparación y comodines `*`/`?`; `SUMIF` con rango de suma opcional | Hecho |
 
 Resultados reales: `docs/adr/0044-clean-room-and-provenance.md`,
 `docs/adr/0045-excel-sheet-order-and-csv.md`, `docs/adr/0046-excel-worksheet-copy.md`,
@@ -240,7 +241,7 @@ Resultados reales: `docs/adr/0044-clean-room-and-provenance.md`,
 `docs/adr/0050-excel-worksheet-copy-charts.md`, `docs/adr/0051-pdf-page-range.md`,
 `docs/adr/0052-excel-sheet-protection.md`, `docs/adr/0053-pdf-password.md`,
 `docs/adr/0054-pdf-version.md`, `docs/adr/0055-pdf-watermark.md`,
-`docs/adr/0056-excel-workbook-protection.md`, `docs/adr/0057-formula-countblank-iserr-isna-ifna.md` y `docs/risks-and-dependencies.md`.
+`docs/adr/0056-excel-workbook-protection.md`, `docs/adr/0057-formula-countblank-iserr-isna-ifna.md`, `docs/adr/0058-formula-countif-sumif.md` y `docs/risks-and-dependencies.md`.
 
 ### Siguiente bloque
 

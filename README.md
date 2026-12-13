@@ -1,4 +1,4 @@
-# OfficeEngine
+﻿# OfficeEngine
 
 Librería .NET independiente para **crear, leer, editar y guardar** documentos Word (`.docx`) y
 libros Excel (`.xlsx`), y para **convertirlos a PDF** con un motor externo detrás de una interfaz.
@@ -560,6 +560,7 @@ docs-site/                 Sitio de documentación (Docusaurus): índice, Word, 
 - ADR de marca de agua del PDF: [docs/adr/0055-pdf-watermark.md](docs/adr/0055-pdf-watermark.md)
 - ADR de protección del libro: [docs/adr/0056-excel-workbook-protection.md](docs/adr/0056-excel-workbook-protection.md)
 - ADR de funciones de fórmula COUNTBLANK/ISERR/ISNA/IFNA: [docs/adr/0057-formula-countblank-iserr-isna-ifna.md](docs/adr/0057-formula-countblank-iserr-isna-ifna.md)
+- ADR de COUNTIF/SUMIF: [docs/adr/0058-formula-countif-sumif.md](docs/adr/0058-formula-countif-sumif.md)
 - Matriz de fórmulas soportadas: [docs/formula-matrix.md](docs/formula-matrix.md)
 - Reglas de desarrollo: [`AGENT.md`](AGENT.md) · Especificación funcional: [`PROMPT.md`](PROMPT.md)
 

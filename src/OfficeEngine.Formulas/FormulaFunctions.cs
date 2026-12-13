@@ -72,6 +72,8 @@ internal static class FormulaFunctions
             ["COUNT"] = new("COUNT", 1, int.MaxValue, (args, context) => (double)CountNumbers(args, context)),
             ["COUNTA"] = new("COUNTA", 1, int.MaxValue, (args, context) => (double)CountValues(args, context)),
             ["COUNTBLANK"] = new("COUNTBLANK", 1, int.MaxValue, (args, context) => (double)CountBlanks(args, context)),
+            ["COUNTIF"] = new("COUNTIF", 2, 2, (args, context) => CountIf(args, context)),
+            ["SUMIF"] = new("SUMIF", 2, 3, (args, context) => SumIf(args, context)),
             ["AND"] = new("AND", 1, int.MaxValue, (args, context) => Booleans(args, context).All(value => value)),
             ["OR"] = new("OR", 1, int.MaxValue, (args, context) => Booleans(args, context).Any(value => value)),
             ["NOT"] = new("NOT", 1, 1, (args, _) => !FormulaValues.ToBoolean(args[0])),
@@ -393,5 +395,204 @@ internal static class FormulaFunctions
         }
 
         return builder.ToString();
+    }
+
+    private static double CountIf(object?[] arguments, IFormulaContext context)
+    {
+        if (arguments[0] is not FormulaRange range)
+        {
+            throw new FormulaErrorException(FormulaError.Value);
+        }
+
+        Func<object?, bool> matches = CreateCriteria(arguments[1]);
+        int count = 0;
+        foreach (object? value in FormulaRanges.Values(range, context))
+        {
+            if (matches(value))
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    private static double SumIf(object?[] arguments, IFormulaContext context)
+    {
+        if (arguments[0] is not FormulaRange range)
+        {
+            throw new FormulaErrorException(FormulaError.Value);
+        }
+
+        FormulaRange sumRange = arguments.Length == 3
+            ? arguments[2] as FormulaRange ?? throw new FormulaErrorException(FormulaError.Value)
+            : range;
+
+        Func<object?, bool> matches = CreateCriteria(arguments[1]);
+        double sum = 0d;
+        for (int rowOffset = 0; rowOffset <= range.LastRow - range.FirstRow; rowOffset++)
+        {
+            for (int columnOffset = 0; columnOffset <= range.LastColumn - range.FirstColumn; columnOffset++)
+            {
+                context.TryGetCellValue(range.SheetName, range.FirstRow + rowOffset, range.FirstColumn + columnOffset, out object? candidate);
+                if (!matches(candidate))
+                {
+                    continue;
+                }
+
+                int sumRow = sumRange.FirstRow + rowOffset;
+                int sumColumn = sumRange.FirstColumn + columnOffset;
+                if (sumRow > sumRange.LastRow || sumColumn > sumRange.LastColumn)
+                {
+                    continue;
+                }
+
+                context.TryGetCellValue(sumRange.SheetName, sumRow, sumColumn, out object? value);
+                if (value is double number)
+                {
+                    sum += number;
+                }
+            }
+        }
+
+        return sum;
+    }
+
+    private static Func<object?, bool> CreateCriteria(object? criteria)
+    {
+        if (criteria is double or bool)
+        {
+            double expected = FormulaValues.ToNumber(criteria);
+            return value => value is double number && number == expected;
+        }
+
+        if (criteria is not string text)
+        {
+            return _ => false;
+        }
+
+        string op = "=";
+        string operand = text;
+        if (text.StartsWith("<>", StringComparison.Ordinal))
+        {
+            op = "<>";
+            operand = text[2..];
+        }
+        else if (text.StartsWith(">=", StringComparison.Ordinal))
+        {
+            op = ">=";
+            operand = text[2..];
+        }
+        else if (text.StartsWith("<=", StringComparison.Ordinal))
+        {
+            op = "<=";
+            operand = text[2..];
+        }
+        else if (text.StartsWith('>'))
+        {
+            op = ">";
+            operand = text[1..];
+        }
+        else if (text.StartsWith('<'))
+        {
+            op = "<";
+            operand = text[1..];
+        }
+        else if (text.StartsWith('='))
+        {
+            op = "=";
+            operand = text[1..];
+        }
+
+        if (double.TryParse(operand, NumberStyles.Float, CultureInfo.InvariantCulture, out double numeric))
+        {
+            return value => value is double number && Compare(number, numeric, op);
+        }
+
+        if (bool.TryParse(operand, out bool boolValue))
+        {
+            return value => value is bool b && CompareBool(b, boolValue, op);
+        }
+
+        return value => value is string s && CompareText(s, operand, op);
+    }
+
+    private static bool Compare(double left, double right, string op) => op switch
+    {
+        "=" => left == right,
+        "<>" => left != right,
+        ">" => left > right,
+        "<" => left < right,
+        ">=" => left >= right,
+        "<=" => left <= right,
+        _ => false,
+    };
+
+    private static bool CompareBool(bool left, bool right, string op) => op switch
+    {
+        "=" => left == right,
+        "<>" => left != right,
+        _ => false,
+    };
+
+    private static bool CompareText(string left, string right, string op)
+    {
+        if (op is "=" or "<>" && (right.Contains('*') || right.Contains('?')))
+        {
+            bool match = MatchWildcard(left.AsSpan(), right.AsSpan());
+            return op == "=" ? match : !match;
+        }
+
+        int cmp = string.Compare(left, right, StringComparison.OrdinalIgnoreCase);
+        return op switch
+        {
+            "=" => cmp == 0,
+            "<>" => cmp != 0,
+            ">" => cmp > 0,
+            "<" => cmp < 0,
+            ">=" => cmp >= 0,
+            "<=" => cmp <= 0,
+            _ => false,
+        };
+    }
+
+    private static bool MatchWildcard(ReadOnlySpan<char> text, ReadOnlySpan<char> pattern)
+    {
+        int t = 0;
+        int p = 0;
+        int starText = -1;
+        int starPattern = -1;
+        while (t < text.Length)
+        {
+            if (p < pattern.Length && (pattern[p] == '?' || char.ToUpperInvariant(pattern[p]) == char.ToUpperInvariant(text[t])))
+            {
+                t++;
+                p++;
+                continue;
+            }
+
+            if (p < pattern.Length && pattern[p] == '*')
+            {
+                starPattern = p++;
+                starText = t;
+                continue;
+            }
+
+            if (starPattern >= 0)
+            {
+                p = starPattern + 1;
+                t = ++starText;
+                continue;
+            }
+
+            return false;
+        }
+
+        while (p < pattern.Length && pattern[p] == '*')
+        {
+            p++;
+        }
+
+        return p == pattern.Length;
     }
 }
