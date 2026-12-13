@@ -80,6 +80,8 @@ internal static class FormulaFunctions
             ["AVERAGEIFS"] = new("AVERAGEIFS", 3, int.MaxValue, (args, context) => AverageIfs(args, context)),
             ["MINIFS"] = new("MINIFS", 3, int.MaxValue, (args, context) => MinMaxIfs(args, context, minimum: true)),
             ["MAXIFS"] = new("MAXIFS", 3, int.MaxValue, (args, context) => MinMaxIfs(args, context, minimum: false)),
+            ["MATCH"] = new("MATCH", 2, 3, (args, context) => MatchLookup(args, context)),
+            ["INDEX"] = new("INDEX", 2, 3, (args, context) => IndexLookup(args, context)),
             ["AND"] = new("AND", 1, int.MaxValue, (args, context) => Booleans(args, context).All(value => value)),
             ["OR"] = new("OR", 1, int.MaxValue, (args, context) => Booleans(args, context).Any(value => value)),
             ["NOT"] = new("NOT", 1, 1, (args, _) => !FormulaValues.ToBoolean(args[0])),
@@ -776,6 +778,140 @@ internal static class FormulaFunctions
 
         return found ? result : 0d;
     }
+
+    private static double MatchLookup(object?[] arguments, IFormulaContext context)
+    {
+        object? lookup = arguments[0];
+        if (arguments[1] is not FormulaRange range)
+        {
+            throw new FormulaErrorException(FormulaError.Value);
+        }
+
+        int matchType = arguments.Length == 3 ? (int)FormulaValues.ToNumber(arguments[2]) : 1;
+        bool rowVector = range.FirstRow == range.LastRow;
+        bool colVector = range.FirstColumn == range.LastColumn;
+        if (!rowVector && !colVector)
+        {
+            throw new FormulaErrorException(FormulaError.NotAvailable);
+        }
+
+        int count = rowVector ? (range.LastColumn - range.FirstColumn + 1) : (range.LastRow - range.FirstRow + 1);
+        int best = -1;
+        for (int i = 0; i < count; i++)
+        {
+            int row = rowVector ? range.FirstRow : range.FirstRow + i;
+            int column = rowVector ? range.FirstColumn + i : range.FirstColumn;
+            context.TryGetCellValue(range.SheetName, row, column, out object? value);
+            int cmp = CompareLookup(value, lookup);
+            if (matchType == 0)
+            {
+                if (cmp == 0)
+                {
+                    return i + 1;
+                }
+            }
+            else if (matchType == 1)
+            {
+                if (cmp <= 0)
+                {
+                    best = i;
+                }
+                else
+                {
+                    break;
+                }
+            }
+            else if (matchType == -1)
+            {
+                if (cmp >= 0)
+                {
+                    best = i;
+                }
+                else
+                {
+                    break;
+                }
+            }
+            else
+            {
+                throw new FormulaErrorException(FormulaError.Value);
+            }
+        }
+
+        if (best >= 0)
+        {
+            return best + 1;
+        }
+
+        throw new FormulaErrorException(FormulaError.NotAvailable);
+    }
+
+    private static object? IndexLookup(object?[] arguments, IFormulaContext context)
+    {
+        if (arguments[0] is not FormulaRange range)
+        {
+            throw new FormulaErrorException(FormulaError.Value);
+        }
+
+        int rowNum = (int)FormulaValues.ToNumber(arguments[1]);
+        int colNum = arguments.Length == 3 ? (int)FormulaValues.ToNumber(arguments[2]) : 0;
+        int rowCount = range.LastRow - range.FirstRow + 1;
+        int colCount = range.LastColumn - range.FirstColumn + 1;
+
+        if (colNum == 0)
+        {
+            if (rowCount == 1)
+            {
+                colNum = rowNum;
+                rowNum = 1;
+            }
+            else if (colCount == 1)
+            {
+                colNum = 1;
+            }
+            else
+            {
+                throw new FormulaErrorException(FormulaError.Value);
+            }
+        }
+
+        if (rowNum < 1 || rowNum > rowCount || colNum < 1 || colNum > colCount)
+        {
+            throw new FormulaErrorException(FormulaError.Reference);
+        }
+
+        context.TryGetCellValue(range.SheetName, range.FirstRow + rowNum - 1, range.FirstColumn + colNum - 1, out object? value);
+        return value;
+    }
+
+    private static int CompareLookup(object? left, object? right)
+    {
+        if (left is double ln && right is double rn)
+        {
+            return ln.CompareTo(rn);
+        }
+
+        if (left is string ls && right is string rs)
+        {
+            return string.Compare(ls, rs, StringComparison.OrdinalIgnoreCase);
+        }
+
+        if (left is bool lb && right is bool rb)
+        {
+            return lb.CompareTo(rb);
+        }
+
+        // Different types: numbers < text < bool in Excel; keep simple ordering.
+        return LookupOrder(left).CompareTo(LookupOrder(right));
+    }
+
+    private static int LookupOrder(object? value) => value switch
+    {
+        double => 0,
+        string => 1,
+        bool => 2,
+        _ => -1,
+    };
 
     private static List<(FormulaRange Range, Func<object?, bool> Matches)> ReadCriteriaPairs(object?[] arguments, int start, IFormulaContext context)
     {

@@ -27,6 +27,8 @@ internal static class FormulaNames
             ["PROMEDIO.SI.CONJUNTO"] = "AVERAGEIFS",
             ["MIN.SI.CONJUNTO"] = "MINIFS",
             ["MAX.SI.CONJUNTO"] = "MAXIFS",
+            ["COINCIDIR"] = "MATCH",
+            ["INDICE"] = "INDEX",
             ["Y"] = "AND",
             ["O"] = "OR",
             ["NO"] = "NOT",

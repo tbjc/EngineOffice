@@ -353,6 +353,24 @@ public sealed class ExcelFormulaTests
     }
 
     [Fact]
+    public void EvaluateFormula_SupportsMatchAndIndex()
+    {
+        using ExcelWorkbook workbook = ExcelWorkbook.Create();
+        Worksheet sheet = workbook.Worksheets[0];
+        sheet["A1"].Value = 10d;
+        sheet["A2"].Value = 20d;
+        sheet["A3"].Value = 30d;
+        sheet["B1"].Value = "rojo";
+        sheet["B2"].Value = "verde";
+        sheet["B3"].Value = "azul";
+
+        Assert.Equal(2d, workbook.EvaluateFormula("=MATCH(20,A1:A3,0)"));
+        Assert.Equal(2d, workbook.EvaluateFormula("=MATCH(25,A1:A3,1)"));
+        Assert.Equal("verde", workbook.EvaluateFormula("=INDEX(B1:B3,2)"));
+        Assert.Equal("azul", workbook.EvaluateFormula("=INDEX(A1:B3,3,2)"));
+    }
+
+    [Fact]
     public void EvaluateFormula_SupportsReptExactAndSubstitute()
     {
         using ExcelWorkbook workbook = ExcelWorkbook.Create();

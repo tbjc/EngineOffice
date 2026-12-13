@@ -238,6 +238,7 @@ declara sin criterio de aceptación y sin el registro de procedencia del ADR 004
 | 8.17 | Cálculo: MINIFS y MAXIFS | Extremos condicionales multicriterio; sin coincidencias devuelven 0 | Hecho |
 | 8.18 | Cálculo: REPT, EXACT, SUBSTITUTE | Funciones de texto simples; SUBSTITUTE soporta instancia 1-based | Hecho |
 | 8.19 | Cálculo: FIND, SEARCH, REPLACE, VALUE, T, N | Búsqueda por posición y conversiones simples; SEARCH admite comodines | Hecho |
+| 8.20 | Cálculo: MATCH e INDEX | Búsqueda por posición y acceso por fila/columna en rangos | Hecho |
 
 Resultados reales: `docs/adr/0044-clean-room-and-provenance.md`,
 `docs/adr/0045-excel-sheet-order-and-csv.md`, `docs/adr/0046-excel-worksheet-copy.md`,
@@ -246,7 +247,7 @@ Resultados reales: `docs/adr/0044-clean-room-and-provenance.md`,
 `docs/adr/0050-excel-worksheet-copy-charts.md`, `docs/adr/0051-pdf-page-range.md`,
 `docs/adr/0052-excel-sheet-protection.md`, `docs/adr/0053-pdf-password.md`,
 `docs/adr/0054-pdf-version.md`, `docs/adr/0055-pdf-watermark.md`,
-`docs/adr/0056-excel-workbook-protection.md`, `docs/adr/0057-formula-countblank-iserr-isna-ifna.md`, `docs/adr/0058-formula-countif-sumif.md`, `docs/adr/0059-formula-averageif.md`, `docs/adr/0060-formula-ifs.md`, `docs/adr/0061-formula-minifs-maxifs.md`, `docs/adr/0062-formula-rept-exact-substitute.md`, `docs/adr/0063-formula-find-search-replace-value-t-n.md` y `docs/risks-and-dependencies.md`.
+`docs/adr/0056-excel-workbook-protection.md`, `docs/adr/0057-formula-countblank-iserr-isna-ifna.md`, `docs/adr/0058-formula-countif-sumif.md`, `docs/adr/0059-formula-averageif.md`, `docs/adr/0060-formula-ifs.md`, `docs/adr/0061-formula-minifs-maxifs.md`, `docs/adr/0062-formula-rept-exact-substitute.md`, `docs/adr/0063-formula-find-search-replace-value-t-n.md`, `docs/adr/0064-formula-match-index.md` y `docs/risks-and-dependencies.md`.
 
 ### Siguiente bloque
 
