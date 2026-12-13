@@ -943,6 +943,30 @@ internal static class OoxmlValidation
             .ToList();
     }
 
+    /// <summary>Reads the structured tables of a .xlsx package with the SDK.</summary>
+    internal static IReadOnlyList<(string Name, uint Id)> ReadXlsxTables(byte[] package)
+    {
+        using MemoryStream stream = new(package, writable: false);
+        using SpreadsheetDocument document = SpreadsheetDocument.Open(stream, isEditable: false);
+
+        List<(string Name, uint Id)> tables = [];
+        foreach (WorksheetPart worksheetPart in document.WorkbookPart?.WorksheetParts ?? [])
+        {
+            foreach (TableDefinitionPart tablePart in worksheetPart.TableDefinitionParts)
+            {
+                if (tablePart.Table is not null)
+                {
+                    string name = tablePart.Table.DisplayName?.Value
+                        ?? tablePart.Table.Name?.Value
+                        ?? string.Empty;
+                    tables.Add((name, tablePart.Table.Id?.Value ?? 0U));
+                }
+            }
+        }
+
+        return tables;
+    }
+
     /// <summary>Reads a cell formula and its cached value from a .xlsx package with the SDK.</summary>
     internal static (string? Formula, string? CachedValue) ReadXlsxCellFormula(
         byte[] package,

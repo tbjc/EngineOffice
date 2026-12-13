@@ -4,6 +4,9 @@
 - Fecha: 2026-12-12
 - Fase: 8, incremento 8.2
 
+> El incremento 8.3 ([ADR 0047](0047-excel-worksheet-copy-tables-and-images.md)) amplía esta
+> decisión: las tablas y las imágenes ya se copian.
+
 ## Contexto
 
 Copiar una hoja no es solo copiar celdas. Una parte de hoja puede tener relaciones con otras

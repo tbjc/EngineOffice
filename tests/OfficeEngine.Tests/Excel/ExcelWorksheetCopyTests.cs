@@ -108,13 +108,111 @@ public sealed class ExcelWorksheetCopyTests
     }
 
     [Fact]
-    public void Copy_RejectsASheetWithRelatedPartsAndLeavesTheWorkbookUnchanged()
+    public void Copy_CopiesTablesAndRewritesTheirStructuredReferences()
+    {
+        byte[] bytes;
+        using (ExcelWorkbook workbook = ExcelWorkbook.Create())
+        {
+            Worksheet source = workbook.Worksheets[0];
+            source.Name = "Datos";
+            source["A1"].Value = "Importe";
+            source["B1"].Value = "Doble";
+            source["A2"].Value = 10;
+            source["B2"].Formula = "=Tabla1[Importe]*2";
+            source["C1"].Formula = "=\"Tabla1[Importe]\"";
+            source["D1"].Value = "Nombre";
+            source["E1"].Value = "Total";
+            source["D2"].Value = "Uno";
+            source.AddTable("Tabla1", "A1:B2");
+            source.AddTable("Tabla2", "D1:E2");
+
+            Worksheet copy = workbook.Worksheets.Copy("Datos", "Copia");
+            Worksheet secondCopy = workbook.Worksheets.Copy("Datos", "Copia 2");
+
+            ExcelTable copiedTable = Assert.Single(copy.Tables, table => table.Name == "Tabla1_2");
+            Assert.Equal("A1:B2", copiedTable.Range);
+            Assert.Equal("=Tabla1_2[Importe]*2", copy["B2"].Formula);
+            Assert.Equal("=\"Tabla1[Importe]\"", copy["C1"].Formula);
+            Assert.Single(copy.Tables, table => table.Name == "Tabla2_2");
+            Assert.Single(secondCopy.Tables, table => table.Name == "Tabla1_3");
+            Assert.Equal(["Tabla1", "Tabla2"], source.Tables.Select(table => table.Name));
+            Assert.Equal("=Tabla1[Importe]*2", source["B2"].Formula);
+
+            bytes = SaveBytes.ToBytes(workbook);
+        }
+
+        Assert.Empty(OoxmlValidation.ValidateXlsx(bytes));
+        IReadOnlyList<(string Name, uint Id)> tables = OoxmlValidation.ReadXlsxTables(bytes);
+        Assert.Equal(
+            ["Tabla1", "Tabla1_2", "Tabla1_3", "Tabla2", "Tabla2_2", "Tabla2_3"],
+            tables.Select(table => table.Name).OrderBy(name => name, StringComparer.Ordinal));
+        Assert.Equal(6, tables.Select(table => table.Id).Distinct().Count());
+
+        using ExcelWorkbook reopened = ExcelWorkbook.Open(TestPackage.ToStream(bytes));
+        Assert.Single(reopened.Worksheets["Copia"].Tables, table => table.Name == "Tabla1_2");
+        Assert.Equal("=Tabla1_2[Importe]*2", reopened.Worksheets["Copia"]["B2"].Formula);
+    }
+
+    [Fact]
+    public void Copy_CopiesImagesAndTheirBytes()
+    {
+        byte[] png = Convert.FromBase64String(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
+
+        byte[] bytes;
+        using (ExcelWorkbook workbook = ExcelWorkbook.Create())
+        {
+            Worksheet source = workbook.Worksheets[0];
+            source.Name = "Datos";
+            source.AddImage("B2", new MemoryStream(png), ExcelImageFormat.Png, 100d, 50d);
+
+            Worksheet copy = workbook.Worksheets.Copy("Datos", "Copia");
+
+            ExcelImage image = Assert.Single(copy.Images);
+            Assert.Equal("B2", image.Reference);
+            Assert.Equal("image/png", image.MediaType);
+            Assert.Equal(100d, image.WidthPoints);
+            Assert.Equal(50d, image.HeightPoints);
+
+            bytes = SaveBytes.ToBytes(workbook);
+        }
+
+        Assert.Empty(OoxmlValidation.ValidateXlsx(bytes));
+        IReadOnlyList<string> entries = TestPackage.EntryNames(bytes);
+        Assert.Equal(2, entries.Count(entry => entry.StartsWith("xl/media/", StringComparison.Ordinal)));
+        foreach (string entry in entries.Where(entry => entry.StartsWith("xl/media/", StringComparison.Ordinal)))
+        {
+            Assert.Equal(png, TestPackage.ReadEntryBytes(bytes, entry));
+        }
+
+        Assert.Contains("<x:drawing", TestPackage.ReadEntryText(bytes, "xl/worksheets/sheet1.xml"), StringComparison.Ordinal);
+        Assert.Contains("<x:drawing", TestPackage.ReadEntryText(bytes, "xl/worksheets/sheet2.xml"), StringComparison.Ordinal);
+
+        using ExcelWorkbook reopened = ExcelWorkbook.Open(TestPackage.ToStream(bytes));
+        Assert.Equal("B2", Assert.Single(reopened.Worksheets["Copia"].Images).Reference);
+        Assert.Single(reopened.Worksheets["Datos"].Images);
+    }
+
+    [Fact]
+    public void Copy_RejectsASheetWithAChartAndLeavesTheWorkbookUnchanged()
     {
         using ExcelWorkbook workbook = ExcelWorkbook.Create();
         Worksheet source = workbook.Worksheets[0];
-        source["A1"].Value = "Cabecera";
-        source["A2"].Value = "Valor";
-        source.AddTable("Tabla1", "A1:A2");
+        source["A1"].Value = 1;
+        source["B1"].Value = 2;
+        source.AddChart("D2", ExcelChartType.Column, "A1:A1", "B1:B1");
+
+        Assert.Throws<InvalidOperationException>(() => workbook.Worksheets.Copy("Sheet1", "Copia"));
+
+        Assert.Single(workbook.Worksheets);
+        Assert.Empty(OoxmlValidation.ValidateXlsx(SaveBytes.ToBytes(workbook)));
+    }
+
+    [Fact]
+    public void Copy_RejectsASheetWithCommentsAndLeavesTheWorkbookUnchanged()
+    {
+        using ExcelWorkbook workbook = ExcelWorkbook.Create();
+        workbook.Worksheets[0].AddComment("A1", "Revisar");
 
         Assert.Throws<InvalidOperationException>(() => workbook.Worksheets.Copy("Sheet1", "Copia"));
 

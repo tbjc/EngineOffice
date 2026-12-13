@@ -25,6 +25,20 @@ internal static class TestPackage
         return reader.ReadToEnd();
     }
 
+    /// <summary>Reads a specific ZIP entry as bytes, failing the test when it is missing.</summary>
+    internal static byte[] ReadEntryBytes(byte[] package, string entryName)
+    {
+        using MemoryStream stream = new(package, writable: false);
+        using ZipArchive archive = new(stream, ZipArchiveMode.Read);
+        ZipArchiveEntry entry = archive.GetEntry(entryName)
+            ?? throw new Xunit.Sdk.XunitException($"The package does not contain an entry named '{entryName}'.");
+
+        using Stream entryStream = entry.Open();
+        using MemoryStream buffer = new();
+        entryStream.CopyTo(buffer);
+        return buffer.ToArray();
+    }
+
     /// <summary>Determines whether a ZIP entry exists.</summary>
     internal static bool HasEntry(byte[] package, string entryName)
     {

@@ -1,6 +1,11 @@
 using System.Collections;
+using System.Globalization;
+using System.Text;
+using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
+using A = DocumentFormat.OpenXml.Drawing;
 using S = DocumentFormat.OpenXml.Spreadsheet;
+using Xdr = DocumentFormat.OpenXml.Drawing.Spreadsheet;
 
 namespace OfficeEngine.Excel;
 
@@ -155,13 +160,15 @@ public sealed class WorksheetCollection : IReadOnlyList<Worksheet>
     /// <para>
     /// The copy takes the cells (values, formulas, styles and number formats), the row and column
     /// layout, frozen panes, merged cells, filters, validations, print settings, internal hyperlinks
-    /// and external hyperlinks of the source. Local defined names are copied and scoped to the copy;
-    /// a leading reference to the source sheet is rewritten to the new name.
+    /// and external hyperlinks of the source. Structured tables are duplicated with new names and
+    /// their structured references in the copy are rewritten; drawings made of images are duplicated.
+    /// Local defined names are copied and scoped to the copy; a leading reference to the source sheet
+    /// is rewritten to the new name.
     /// </para>
     /// <para>
-    /// A worksheet that has related parts this version does not duplicate (tables, drawings, images,
-    /// charts, comments, controls or a background picture) cannot be copied. The copy is always
-    /// visible and is not selected: the active tab does not change.
+    /// A worksheet that has related parts this version does not duplicate (charts, comments,
+    /// controls, a background picture or a drawing with linked images) cannot be copied. The copy is
+    /// always visible and is not selected: the active tab does not change.
     /// </para>
     /// </remarks>
     /// <exception cref="ArgumentException">
@@ -195,10 +202,14 @@ public sealed class WorksheetCollection : IReadOnlyList<Worksheet>
             .CloneNode(deep: true);
 
         WorksheetPart targetPart = _workbook.WorkbookPart.AddNewPart<WorksheetPart>();
+        IReadOnlyDictionary<string, string> tableRenames;
         try
         {
             targetPart.Worksheet = clone;
             CopyHyperlinkRelationships(sourcePart, targetPart, clone, sourceLabel);
+            CopyDrawing(sourcePart, targetPart, clone, sourceLabel);
+            tableRenames = CopyTables(sourcePart, targetPart, clone, sourceLabel);
+            RewriteStructuredReferences(clone, tableRenames);
         }
         catch
         {
@@ -223,7 +234,7 @@ public sealed class WorksheetCollection : IReadOnlyList<Worksheet>
         };
 
         _workbook.Sheets().AppendChild(copiedSheet);
-        CopyLocalNames(sourceIndex, targetIndex, sourceLabel, newName);
+        CopyLocalNames(sourceIndex, targetIndex, sourceLabel, newName, tableRenames);
         return new Worksheet(_workbook, copiedSheet);
     }
 
@@ -281,12 +292,21 @@ public sealed class WorksheetCollection : IReadOnlyList<Worksheet>
 
     private static void EnsureCopyable(WorksheetPart part, string sheetName)
     {
-        if (part.Parts.Any())
+        foreach (IdPartPair pair in part.Parts)
         {
-            throw new InvalidOperationException(
-                $"Worksheet '{sheetName}' cannot be copied because it has related parts that this " +
-                "version does not duplicate (tables, drawings, images, charts, comments, controls or " +
-                "a background picture).");
+            switch (pair.OpenXmlPart)
+            {
+                case TableDefinitionPart table:
+                    EnsureTableCopyable(table, sheetName);
+                    break;
+                case DrawingsPart drawing:
+                    EnsureDrawingCopyable(drawing, sheetName);
+                    break;
+                default:
+                    throw new InvalidOperationException(
+                        $"Worksheet '{sheetName}' cannot be copied because it has related parts that this " +
+                        "version does not duplicate (charts, comments, controls or a background picture).");
+            }
         }
 
         foreach (ExternalRelationship relationship in part.ExternalRelationships)
@@ -298,6 +318,269 @@ public sealed class WorksheetCollection : IReadOnlyList<Worksheet>
                     "version does not duplicate.");
             }
         }
+    }
+
+    private static void EnsureTableCopyable(TableDefinitionPart table, string sheetName)
+    {
+        if (table.Table is null)
+        {
+            throw new InvalidOfficeFileException($"Worksheet '{sheetName}' has a table without a definition part.");
+        }
+
+        if (table.Table.ConnectionId is not null)
+        {
+            throw new InvalidOperationException(
+                $"Worksheet '{sheetName}' cannot be copied because one of its tables is connected to an " +
+                "external data source.");
+        }
+
+        if (table.Parts.Any() || table.ExternalRelationships.Any())
+        {
+            throw new InvalidOperationException(
+                $"Worksheet '{sheetName}' cannot be copied because one of its tables has related parts " +
+                "that this version does not duplicate.");
+        }
+    }
+
+    private static void EnsureDrawingCopyable(DrawingsPart drawing, string sheetName)
+    {
+        if (drawing.ExternalRelationships.Any())
+        {
+            throw new InvalidOperationException(
+                $"Worksheet '{sheetName}' cannot be copied because its drawing has external relationships " +
+                "such as linked images.");
+        }
+
+        foreach (IdPartPair pair in drawing.Parts)
+        {
+            if (pair.OpenXmlPart is not ImagePart)
+            {
+                throw new InvalidOperationException(
+                    $"Worksheet '{sheetName}' cannot be copied because its drawing contains charts or other " +
+                    "parts that this version does not duplicate.");
+            }
+        }
+
+        foreach (A.Blip blip in drawing.WorksheetDrawing?.Descendants<A.Blip>() ?? [])
+        {
+            if (blip.Link is not null || blip.Embed?.Value is not string embed
+                || drawing.GetPartById(embed) is not ImagePart)
+            {
+                throw new InvalidOperationException(
+                    $"Worksheet '{sheetName}' cannot be copied because it has an image that this version " +
+                    "cannot duplicate.");
+            }
+        }
+    }
+
+    private static void CopyDrawing(
+        WorksheetPart source,
+        WorksheetPart target,
+        S.Worksheet clonedWorksheet,
+        string sheetName)
+    {
+        DrawingsPart? sourceDrawing = source.DrawingsPart;
+        S.Drawing? reference = clonedWorksheet.GetFirstChild<S.Drawing>();
+        if (sourceDrawing?.WorksheetDrawing is null)
+        {
+            return;
+        }
+
+        if (reference is null)
+        {
+            throw new InvalidOfficeFileException($"Worksheet '{sheetName}' has a drawing part that the worksheet does not reference.");
+        }
+
+        Xdr.WorksheetDrawing drawingClone =
+            (Xdr.WorksheetDrawing)sourceDrawing.WorksheetDrawing.CloneNode(deep: true);
+        DrawingsPart targetDrawing = target.AddNewPart<DrawingsPart>();
+        targetDrawing.WorksheetDrawing = drawingClone;
+
+        Dictionary<string, string> imageIds = new(StringComparer.Ordinal);
+        foreach (A.Blip blip in drawingClone.Descendants<A.Blip>())
+        {
+            if (blip.Embed?.Value is not string oldId)
+            {
+                continue;
+            }
+
+            if (!imageIds.TryGetValue(oldId, out string? newId))
+            {
+                ImagePart sourceImage = (ImagePart)sourceDrawing.GetPartById(oldId);
+                ImagePart targetImage = targetDrawing.AddNewPart<ImagePart>(sourceImage.ContentType);
+                using (Stream input = sourceImage.GetStream(FileMode.Open, FileAccess.Read))
+                using (Stream output = targetImage.GetStream(FileMode.Create, FileAccess.Write))
+                {
+                    input.CopyTo(output);
+                }
+
+                newId = targetDrawing.GetIdOfPart(targetImage);
+                imageIds.Add(oldId, newId);
+            }
+
+            blip.Embed = newId;
+        }
+
+        reference.Id = target.GetIdOfPart(targetDrawing);
+    }
+
+    private Dictionary<string, string> CopyTables(
+        WorksheetPart source,
+        WorksheetPart target,
+        S.Worksheet clonedWorksheet,
+        string sheetName)
+    {
+        S.TableParts? tableParts = clonedWorksheet.GetFirstChild<S.TableParts>();
+        if (tableParts is null)
+        {
+            return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        }
+
+        HashSet<string> taken = ExistingTableNames();
+        Dictionary<string, string> renames = new(StringComparer.OrdinalIgnoreCase);
+        uint nextId = _workbook.NextTableId();
+        foreach (S.TablePart reference in tableParts.Elements<S.TablePart>())
+        {
+            if (reference.Id?.Value is not string oldId
+                || source.GetPartById(oldId) is not TableDefinitionPart sourceTable
+                || sourceTable.Table is null)
+            {
+                throw new InvalidOfficeFileException(
+                    $"Worksheet '{sheetName}' has a table reference that does not point to a table definition.");
+            }
+
+            S.Table table = (S.Table)sourceTable.Table.CloneNode(deep: true);
+            string oldName = table.DisplayName?.Value ?? table.Name?.Value ?? string.Empty;
+            string newName = NextTableName(oldName, taken);
+            table.Name = newName;
+            table.DisplayName = newName;
+            table.Id = nextId++;
+
+            TableDefinitionPart targetTable = target.AddNewPart<TableDefinitionPart>();
+            targetTable.Table = table;
+            reference.Id = target.GetIdOfPart(targetTable);
+            renames[oldName] = newName;
+        }
+
+        return renames;
+    }
+
+    private static string NextTableName(string baseName, HashSet<string> taken)
+    {
+        for (int suffix = 2; ; suffix++)
+        {
+            string text = "_" + suffix.ToString(CultureInfo.InvariantCulture);
+            int keep = Math.Min(baseName.Length, ExcelTables.MaxNameLength - text.Length);
+            string candidate = baseName[..keep] + text;
+            if (taken.Add(candidate))
+            {
+                return candidate;
+            }
+        }
+    }
+
+    private HashSet<string> ExistingTableNames()
+    {
+        HashSet<string> names = new(StringComparer.OrdinalIgnoreCase);
+        foreach (Worksheet sheet in _workbook.Worksheets)
+        {
+            foreach (ExcelTable table in sheet.Tables)
+            {
+                names.Add(table.Name);
+            }
+        }
+
+        return names;
+    }
+
+    private static void RewriteStructuredReferences(
+        S.Worksheet clonedWorksheet,
+        IReadOnlyDictionary<string, string> renames)
+    {
+        if (renames.Count == 0)
+        {
+            return;
+        }
+
+        foreach (OpenXmlElement element in clonedWorksheet.Descendants())
+        {
+            switch (element)
+            {
+                case S.CellFormula formula:
+                    formula.Text = RewriteTableNames(formula.Text, renames);
+                    break;
+                case S.Formula condition:
+                    condition.Text = RewriteTableNames(condition.Text, renames);
+                    break;
+                case S.Formula1 validation:
+                    validation.Text = RewriteTableNames(validation.Text, renames);
+                    break;
+                case S.Formula2 validation:
+                    validation.Text = RewriteTableNames(validation.Text, renames);
+                    break;
+            }
+        }
+    }
+
+    private static string RewriteTableNames(string text, IReadOnlyDictionary<string, string> renames)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return text;
+        }
+
+        StringBuilder output = new(text.Length);
+        bool quoted = false;
+        for (int index = 0; index < text.Length;)
+        {
+            char current = text[index];
+            if (current == '"')
+            {
+                quoted = !quoted;
+                output.Append(current);
+                index++;
+                continue;
+            }
+
+            if (!quoted
+                && (index == 0 || (!char.IsLetterOrDigit(text[index - 1]) && text[index - 1] is not ('_' or '.')))
+                && TryMatchTableName(text, index, renames, out string? replacement, out int length))
+            {
+                output.Append(replacement);
+                index += length;
+                continue;
+            }
+
+            output.Append(current);
+            index++;
+        }
+
+        return output.ToString();
+    }
+
+    private static bool TryMatchTableName(
+        string text,
+        int index,
+        IReadOnlyDictionary<string, string> renames,
+        out string? replacement,
+        out int length)
+    {
+        foreach (KeyValuePair<string, string> rename in renames)
+        {
+            string name = rename.Key;
+            if (index + name.Length < text.Length
+                && text[index + name.Length] == '['
+                && string.Compare(text, index, name, 0, name.Length, StringComparison.OrdinalIgnoreCase) == 0)
+            {
+                replacement = rename.Value;
+                length = name.Length;
+                return true;
+            }
+        }
+
+        replacement = null;
+        length = 0;
+        return false;
     }
 
     private static void CopyHyperlinkRelationships(
@@ -332,7 +615,12 @@ public sealed class WorksheetCollection : IReadOnlyList<Worksheet>
         }
     }
 
-    private void CopyLocalNames(uint sourceIndex, uint targetIndex, string sourceName, string newName)
+    private void CopyLocalNames(
+        uint sourceIndex,
+        uint targetIndex,
+        string sourceName,
+        string newName,
+        IReadOnlyDictionary<string, string> tableRenames)
     {
         S.DefinedNames? names = _workbook.WorkbookPart.Workbook?.GetFirstChild<S.DefinedNames>();
         if (names is null)
@@ -364,6 +652,7 @@ public sealed class WorksheetCollection : IReadOnlyList<Worksheet>
                 copy.Text = targetPrefix + text[plainSourcePrefix.Length..];
             }
 
+            copy.Text = RewriteTableNames(copy.Text, tableRenames);
             names.AppendChild(copy);
         }
     }
