@@ -406,6 +406,20 @@ public sealed class ExcelFormulaTests
     }
 
     [Fact]
+    public void EvaluateFormula_SupportsSumProductAndMedian()
+    {
+        using ExcelWorkbook workbook = ExcelWorkbook.Create();
+        Worksheet sheet = workbook.Worksheets[0];
+        sheet["A1"].Value = 1d; sheet["B1"].Value = 10d;
+        sheet["A2"].Value = 2d; sheet["B2"].Value = 20d;
+        sheet["A3"].Value = 3d; sheet["B3"].Value = 30d;
+
+        Assert.Equal(140d, workbook.EvaluateFormula("=SUMPRODUCT(A1:A3,B1:B3)")); // 1*10+2*20+3*30
+        Assert.Equal(2d, workbook.EvaluateFormula("=MEDIAN(A1:A3)"));
+        Assert.Equal(6d, workbook.EvaluateFormula("=MEDIAN(A1:B2)")); // 1,2,10,20 -> (2+10)/2
+    }
+
+    [Fact]
     public void EvaluateFormula_SupportsReptExactAndSubstitute()
     {
         using ExcelWorkbook workbook = ExcelWorkbook.Create();

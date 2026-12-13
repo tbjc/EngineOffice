@@ -90,6 +90,19 @@ internal static class FormulaFunctions
             ["COLUMNS"] = new("COLUMNS", 1, 1, (args, _) => args[0] is FormulaRange r ? (double)(r.LastColumn - r.FirstColumn + 1) : throw new FormulaErrorException(FormulaError.Value)),
             ["LARGE"] = new("LARGE", 2, 2, (args, context) => LargeSmall(args, context, largest: true)),
             ["SMALL"] = new("SMALL", 2, 2, (args, context) => LargeSmall(args, context, largest: false)),
+            ["SUMPRODUCT"] = new("SUMPRODUCT", 1, int.MaxValue, (args, context) => SumProduct(args, context)),
+            ["MEDIAN"] = new("MEDIAN", 1, int.MaxValue, (args, context) =>
+            {
+                List<double> numbers = Numbers(args, context);
+                if (numbers.Count == 0)
+                {
+                    throw new FormulaErrorException(FormulaError.Number);
+                }
+
+                numbers.Sort();
+                int mid = numbers.Count / 2;
+                return numbers.Count % 2 == 0 ? (numbers[mid - 1] + numbers[mid]) / 2d : numbers[mid];
+            }),
             ["AND"] = new("AND", 1, int.MaxValue, (args, context) => Booleans(args, context).All(value => value)),
             ["OR"] = new("OR", 1, int.MaxValue, (args, context) => Booleans(args, context).Any(value => value)),
             ["NOT"] = new("NOT", 1, 1, (args, _) => !FormulaValues.ToBoolean(args[0])),
@@ -798,6 +811,45 @@ internal static class FormulaFunctions
 
         numbers.Sort();
         return largest ? numbers[numbers.Count - k] : numbers[k - 1];
+    }
+
+    private static double SumProduct(object?[] arguments, IFormulaContext context)
+    {
+        if (arguments[0] is not FormulaRange first)
+        {
+            throw new FormulaErrorException(FormulaError.Value);
+        }
+
+        int rows = first.LastRow - first.FirstRow + 1;
+        int cols = first.LastColumn - first.FirstColumn + 1;
+        for (int i = 1; i < arguments.Length; i++)
+        {
+            if (arguments[i] is not FormulaRange range
+                || range.LastRow - range.FirstRow + 1 != rows
+                || range.LastColumn - range.FirstColumn + 1 != cols)
+            {
+                throw new FormulaErrorException(FormulaError.Value);
+            }
+        }
+
+        double sum = 0;
+        for (int rowOffset = 0; rowOffset < rows; rowOffset++)
+        {
+            for (int colOffset = 0; colOffset < cols; colOffset++)
+            {
+                double product = 1;
+                foreach (object? arg in arguments)
+                {
+                    FormulaRange range = (FormulaRange)arg!;
+                    context.TryGetCellValue(range.SheetName, range.FirstRow + rowOffset, range.FirstColumn + colOffset, out object? value);
+                    product *= value is double number ? number : 0d;
+                }
+
+                sum += product;
+            }
+        }
+
+        return sum;
     }
 
     private static double MatchLookup(object?[] arguments, IFormulaContext context)

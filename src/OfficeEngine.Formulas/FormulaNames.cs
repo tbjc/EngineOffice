@@ -37,6 +37,8 @@ internal static class FormulaNames
             ["COLUMNAS"] = "COLUMNS",
             ["K.ESIMO.MAYOR"] = "LARGE",
             ["K.ESIMO.MENOR"] = "SMALL",
+            ["SUMAPRODUCTO"] = "SUMPRODUCT",
+            ["MEDIANA"] = "MEDIAN",
             ["Y"] = "AND",
             ["O"] = "OR",
             ["NO"] = "NOT",

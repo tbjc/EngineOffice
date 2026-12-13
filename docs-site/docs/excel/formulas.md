@@ -49,7 +49,7 @@ workbook.Save("resumen.xlsx");
 La matriz completa está en [la matriz de fórmulas](matriz-de-formulas.md). En corto:
 
 - Se calculan: números, textos, booleanos, referencias (`A1`, `Hoja1!A1`), rangos (`A1:B2`), los
-  operadores aritméticos, de comparación y de concatenación, y 63 funciones (con el nombre en
+  operadores aritméticos, de comparación y de concatenación, y 65 funciones (con el nombre en
   inglés y en español).
 - **No** se calculan: las funciones volátiles (`HOY`, `AHORA`), las matrices dinámicas, las
   referencias externas ni los nombres definidos. Devuelven `#NAME?` o `#VALUE!`, nunca un valor
