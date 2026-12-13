@@ -135,6 +135,65 @@ internal static class FormulaFunctions
             ["UPPER"] = new("UPPER", 1, 1, (args, _) => FormulaValues.ToText(args[0]).ToUpperInvariant()),
             ["LOWER"] = new("LOWER", 1, 1, (args, _) => FormulaValues.ToText(args[0]).ToLowerInvariant()),
             ["TRIM"] = new("TRIM", 1, 1, (args, _) => Trim(FormulaValues.ToText(args[0]))),
+            ["REPT"] = new("REPT", 2, 2, (args, _) =>
+            {
+                string text = FormulaValues.ToText(args[0]);
+                int count = (int)FormulaValues.ToNumber(args[1]);
+                if (count < 0)
+                {
+                    throw new FormulaErrorException(FormulaError.Value);
+                }
+
+                if (count == 0 || text.Length == 0)
+                {
+                    return string.Empty;
+                }
+
+                StringBuilder builder = new(text.Length * count);
+                for (int i = 0; i < count; i++)
+                {
+                    builder.Append(text);
+                }
+
+                return builder.ToString();
+            }),
+            ["EXACT"] = new("EXACT", 2, 2, (args, _) => string.Equals(FormulaValues.ToText(args[0]), FormulaValues.ToText(args[1]), StringComparison.Ordinal)),
+            ["SUBSTITUTE"] = new("SUBSTITUTE", 3, 4, (args, _) =>
+            {
+                string text = FormulaValues.ToText(args[0]);
+                string oldText = FormulaValues.ToText(args[1]);
+                string newText = FormulaValues.ToText(args[2]);
+                if (oldText.Length == 0)
+                {
+                    return text;
+                }
+
+                if (args.Length == 4)
+                {
+                    int instance = (int)FormulaValues.ToNumber(args[3]);
+                    if (instance < 1)
+                    {
+                        throw new FormulaErrorException(FormulaError.Value);
+                    }
+
+                    int index = -1;
+                    int from = 0;
+                    for (int i = 0; i < instance; i++)
+                    {
+                        index = text.IndexOf(oldText, from, StringComparison.Ordinal);
+                        if (index < 0)
+                        {
+                            return text;
+                        }
+
+                        from = index + oldText.Length;
+                    }
+
+                    return string.Concat(text.AsSpan(0, index), newText, text.AsSpan(index + oldText.Length));
+                }
+
+                return text.Replace(oldText, newText, StringComparison.Ordinal);
+            }),
             ["ISBLANK"] = new("ISBLANK", 1, 1, (args, _) => args[0] is null),
             ["ISNUMBER"] = new("ISNUMBER", 1, 1, (args, _) => args[0] is double),
             ["ISTEXT"] = new("ISTEXT", 1, 1, (args, _) => args[0] is string),

@@ -9,7 +9,7 @@ sidebar_label: Matriz de fórmulas
 Publicada con el incremento 6.2 (ADR 0043). Es el contrato exacto de lo que el motor
 `OfficeEngine.Formulas` calcula: lo que no está aquí, **no** se calcula.
 
-Son **44 funciones**, con **85 nombres**: el nombre en inglés y, cuando existe, el de Excel en
+Son **47 funciones**, con **91 nombres**: el nombre en inglés y, cuando existe, el de Excel en
 español.
 
 ## Los nombres en español
@@ -80,6 +80,9 @@ evalúa. El texto de los literales no se toca.
 | `MAYUSC` / `UPPER` | 1 | En mayúsculas. |
 | `MINUSC` / `LOWER` | 1 | En minúsculas. |
 | `ESPACIOS` / `TRIM` | 1 | Quita los espacios sobrantes. |
+| `REPETIR` / `REPT` | 2 | Repite el texto N veces. |
+| `IGUAL` / `EXACT` | 2 | Compara dos textos (distingue mayúsculas). |
+| `SUSTITUIR` / `SUBSTITUTE` | 3..4 | Reemplaza texto; opcionalmente solo una ocurrencia. |
 | `ESBLANCO` / `ISBLANK` | 1 | Verdadero si la celda está vacía. |
 | `ESNUMERO` / `ISNUMBER` | 1 | Verdadero si el valor es un número. |
 | `ESTEXTO` / `ISTEXT` | 1 | Verdadero si el valor es un texto. |

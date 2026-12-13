@@ -351,4 +351,16 @@ public sealed class ExcelFormulaTests
         Assert.Equal(30d, workbook.EvaluateFormula("=MAXIFS(B1:B3,A1:A3,\"Este\")"));
         Assert.Equal(0d, workbook.EvaluateFormula("=MINIFS(B1:B3,A1:A3,\"Norte\")"));
     }
+
+    [Fact]
+    public void EvaluateFormula_SupportsReptExactAndSubstitute()
+    {
+        using ExcelWorkbook workbook = ExcelWorkbook.Create();
+
+        Assert.Equal("ja-ja-ja-", workbook.EvaluateFormula("=REPT(\"ja-\",3)"));
+        Assert.Equal(true, workbook.EvaluateFormula("=EXACT(\"Hola\",\"Hola\")"));
+        Assert.Equal(false, workbook.EvaluateFormula("=EXACT(\"Hola\",\"hola\")"));
+        Assert.Equal("hola mundo", workbook.EvaluateFormula("=SUBSTITUTE(\"hola hola\",\"hola\",\"mundo\",2)"));
+        Assert.Equal("mundo mundo", workbook.EvaluateFormula("=SUBSTITUTE(\"hola hola\",\"hola\",\"mundo\")"));
+    }
 }
