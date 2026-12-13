@@ -334,4 +334,21 @@ public sealed class ExcelFormulaTests
         Assert.Equal(30d, workbook.EvaluateFormula("=SUMIFS(B1:B3,A1:A3,\"Este\",B1:B3,\">15\")"));
         Assert.Equal(3d, workbook.EvaluateFormula("=AVERAGEIFS(C1:C3,A1:A3,\"Este\",B1:B3,\">15\")"));
     }
+
+    [Fact]
+    public void EvaluateFormula_SupportsMinIfsAndMaxIfs()
+    {
+        using ExcelWorkbook workbook = ExcelWorkbook.Create();
+        Worksheet sheet = workbook.Worksheets[0];
+        sheet["A1"].Value = "Este";
+        sheet["A2"].Value = "Oeste";
+        sheet["A3"].Value = "Este";
+        sheet["B1"].Value = 10d;
+        sheet["B2"].Value = 20d;
+        sheet["B3"].Value = 30d;
+
+        Assert.Equal(10d, workbook.EvaluateFormula("=MINIFS(B1:B3,A1:A3,\"Este\")"));
+        Assert.Equal(30d, workbook.EvaluateFormula("=MAXIFS(B1:B3,A1:A3,\"Este\")"));
+        Assert.Equal(0d, workbook.EvaluateFormula("=MINIFS(B1:B3,A1:A3,\"Norte\")"));
+    }
 }

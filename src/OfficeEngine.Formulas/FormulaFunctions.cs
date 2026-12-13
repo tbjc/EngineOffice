@@ -78,6 +78,8 @@ internal static class FormulaFunctions
             ["COUNTIFS"] = new("COUNTIFS", 2, int.MaxValue, (args, context) => CountIfs(args, context)),
             ["SUMIFS"] = new("SUMIFS", 3, int.MaxValue, (args, context) => SumIfs(args, context)),
             ["AVERAGEIFS"] = new("AVERAGEIFS", 3, int.MaxValue, (args, context) => AverageIfs(args, context)),
+            ["MINIFS"] = new("MINIFS", 3, int.MaxValue, (args, context) => MinMaxIfs(args, context, minimum: true)),
+            ["MAXIFS"] = new("MAXIFS", 3, int.MaxValue, (args, context) => MinMaxIfs(args, context, minimum: false)),
             ["AND"] = new("AND", 1, int.MaxValue, (args, context) => Booleans(args, context).All(value => value)),
             ["OR"] = new("OR", 1, int.MaxValue, (args, context) => Booleans(args, context).Any(value => value)),
             ["NOT"] = new("NOT", 1, 1, (args, _) => !FormulaValues.ToBoolean(args[0])),
@@ -547,6 +549,51 @@ internal static class FormulaFunctions
         }
 
         return sum / count;
+    }
+
+    private static double MinMaxIfs(object?[] arguments, IFormulaContext context, bool minimum)
+    {
+        if (arguments.Length % 2 != 1 || arguments[0] is not FormulaRange target)
+        {
+            throw new FormulaErrorException(FormulaError.Value);
+        }
+
+        List<(FormulaRange Range, Func<object?, bool> Matches)> criteria = ReadCriteriaPairs(arguments, 1, context);
+        FormulaRange first = criteria[0].Range;
+        bool found = false;
+        double result = minimum ? double.MaxValue : double.MinValue;
+        for (int rowOffset = 0; rowOffset <= first.LastRow - first.FirstRow; rowOffset++)
+        {
+            for (int columnOffset = 0; columnOffset <= first.LastColumn - first.FirstColumn; columnOffset++)
+            {
+                if (!MatchesAll(criteria, rowOffset, columnOffset, context))
+                {
+                    continue;
+                }
+
+                int row = target.FirstRow + rowOffset;
+                int column = target.FirstColumn + columnOffset;
+                if (row > target.LastRow || column > target.LastColumn)
+                {
+                    continue;
+                }
+
+                context.TryGetCellValue(target.SheetName, row, column, out object? value);
+                if (value is not double number)
+                {
+                    continue;
+                }
+
+                if (!found || (minimum ? number < result : number > result))
+                {
+                    result = number;
+                }
+
+                found = true;
+            }
+        }
+
+        return found ? result : 0d;
     }
 
     private static List<(FormulaRange Range, Func<object?, bool> Matches)> ReadCriteriaPairs(object?[] arguments, int start, IFormulaContext context)

@@ -9,7 +9,7 @@ sidebar_label: Matriz de fórmulas
 Publicada con el incremento 6.2 (ADR 0043). Es el contrato exacto de lo que el motor
 `OfficeEngine.Formulas` calcula: lo que no está aquí, **no** se calcula.
 
-Son **42 funciones**, con **81 nombres**: el nombre en inglés y, cuando existe, el de Excel en
+Son **44 funciones**, con **85 nombres**: el nombre en inglés y, cuando existe, el de Excel en
 español.
 
 ## Los nombres en español
@@ -56,6 +56,8 @@ evalúa. El texto de los literales no se toca.
 | `CONTAR.SI.CONJUNTO` / `COUNTIFS` | 2..n | Cuenta las celdas que cumplen todos los criterios. |
 | `SUMAR.SI.CONJUNTO` / `SUMIFS` | 3..n | Suma las celdas que cumplen todos los criterios. |
 | `PROMEDIO.SI.CONJUNTO` / `AVERAGEIFS` | 3..n | Promedia las celdas que cumplen todos los criterios. |
+| `MIN.SI.CONJUNTO` / `MINIFS` | 3..n | Mínimo de las celdas que cumplen todos los criterios. |
+| `MAX.SI.CONJUNTO` / `MAXIFS` | 3..n | Máximo de las celdas que cumplen todos los criterios. |
 | `Y` / `AND` | 1..n | Verdadero si todos los argumentos lo son. |
 | `O` / `OR` | 1..n | Verdadero si alguno lo es. |
 | `NO` / `NOT` | 1 | Invierte un booleano. |

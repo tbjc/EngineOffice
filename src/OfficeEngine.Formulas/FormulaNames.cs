@@ -25,6 +25,8 @@ internal static class FormulaNames
             ["CONTAR.SI.CONJUNTO"] = "COUNTIFS",
             ["SUMAR.SI.CONJUNTO"] = "SUMIFS",
             ["PROMEDIO.SI.CONJUNTO"] = "AVERAGEIFS",
+            ["MIN.SI.CONJUNTO"] = "MINIFS",
+            ["MAX.SI.CONJUNTO"] = "MAXIFS",
             ["Y"] = "AND",
             ["O"] = "OR",
             ["NO"] = "NOT",
