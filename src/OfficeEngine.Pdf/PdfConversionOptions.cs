@@ -18,6 +18,16 @@ public sealed class PdfConversionOptions
     /// </summary>
     public bool KeepTemporaryFiles { get; init; }
 
+    /// <summary>
+    /// The pages to export, for example <c>1-3, 5</c>. When it is <see langword="null"/>, every page
+    /// is exported.
+    /// </summary>
+    /// <remarks>
+    /// The pages are numbered from one and the range is interpreted by the external engine, so a
+    /// page that does not exist is simply absent from the PDF.
+    /// </remarks>
+    public string? PageRange { get; init; }
+
     /// <summary>Checks that the limits and the timeout are usable.</summary>
     /// <exception cref="ArgumentOutOfRangeException">A limit is not positive or the timeout is out of range.</exception>
     public void Validate()
@@ -39,5 +49,7 @@ public sealed class PdfConversionOptions
             throw new ArgumentOutOfRangeException(
                 nameof(Timeout), Timeout, "The timeout must be greater than zero and at most one hour.");
         }
+
+        PdfPageRange.Normalize(PageRange);
     }
 }

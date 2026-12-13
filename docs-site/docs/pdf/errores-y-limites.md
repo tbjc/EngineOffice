@@ -18,6 +18,7 @@ La conversión falla con un error **tipado**, y siempre con su motivo.
 | El archivo producido no es un PDF | `PdfConversionException` |
 | El motor no termina a tiempo | `PdfConversionException` (se mata el proceso) |
 | El documento de entrada está vacío o no se puede leer | `ArgumentException` |
+| El rango de páginas no tiene un formato válido | `ArgumentOutOfRangeException` |
 | El documento de entrada supera el tamaño máximo | `OfficeResourceLimitExceededException` |
 | El PDF produced supera el tamaño máximo | `OfficeResourceLimitExceededException` |
 

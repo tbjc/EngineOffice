@@ -10,4 +10,9 @@
     <ProjectReference Include="..\OfficeEngine.Core\OfficeEngine.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="OfficeEngine.Pdf.LibreOffice" />
+    <InternalsVisibleTo Include="OfficeEngine.Tests" />
+  </ItemGroup>
+
 </Project>

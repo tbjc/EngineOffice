@@ -18,6 +18,7 @@ La conversión a PDF la hace un **motor externo**, no la biblioteca. El contrato
 | `PdfConversionOptions.MaximumInputBytes`, `MaximumOutputBytes` | Los límites de tamaño. |
 | `PdfConversionOptions.Timeout` | Cuánto puede tardar. |
 | `PdfConversionOptions.KeepTemporaryFiles` | Conserva los temporales, para diagnosticar. |
+| `PdfConversionOptions.PageRange` | Las páginas a exportar, por ejemplo `1-3, 5`; `null` exporta todas. |
 | `PdfConversionResult.Pdf` | Los bytes del PDF. |
 | `PdfConversionResult.Diagnostics` | Lo que dijo el motor. |
 | `PdfConversionResult.Duration` | Cuánto tardó. |
@@ -37,7 +38,8 @@ workbook.Save(current);
 current.Position = 0;
 
 using LibreOfficePdfConverter converter = new();
-PdfConversionResult result = converter.Convert(current, PdfSourceFormat.ExcelWorkbook);
+PdfConversionOptions options = new() { PageRange = "1-3" };
+PdfConversionResult result = converter.Convert(current, PdfSourceFormat.ExcelWorkbook, options);
 File.WriteAllBytes("informe.pdf", result.Pdf);
 ```
 
@@ -45,6 +47,8 @@ File.WriteAllBytes("informe.pdf", result.Pdf);
 
 - La conversión **parte de los bytes que se le dan**: para exportar el estado actual de un documento,
   guárdalo en memoria y entrega ese flujo. Nunca se reutiliza una copia antigua en disco.
+- `PageRange` acepta páginas sueltas y rangos separados por coma o punto y coma (`1`, `2-3`,
+  `1, 3-5`). Se valida antes de arrancar el motor; una página que no exista simplemente no aparece.
 - El motor externo **no se distribuye** con la biblioteca: lo instala el usuario.
 - El PDF depende de la versión del motor, de las fuentes instaladas y de la configuración del
   sistema: **no hay equivalencia** con lo que imprimiría Microsoft Office.

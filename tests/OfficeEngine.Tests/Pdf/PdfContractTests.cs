@@ -33,6 +33,37 @@ public sealed class PdfContractTests
         Assert.Equal(64L * 1024 * 1024, options.MaximumOutputBytes);
         Assert.Equal(TimeSpan.FromMinutes(2), options.Timeout);
         Assert.False(options.KeepTemporaryFiles);
+        Assert.Null(options.PageRange);
+    }
+
+    [Theory]
+    [InlineData("1")]
+    [InlineData("2-3")]
+    [InlineData("1, 3-5")]
+    [InlineData("4;2")]
+    public void Options_WithAValidPageRange_AcceptIt(string pageRange)
+    {
+        PdfConversionOptions options = new() { PageRange = pageRange };
+
+        options.Validate();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("0")]
+    [InlineData("3-1")]
+    [InlineData("1-")]
+    [InlineData("-2")]
+    [InlineData("a")]
+    [InlineData("1,,2")]
+    [InlineData("1 2")]
+    [InlineData("1-2-3")]
+    public void Options_WithAnInvalidPageRange_RejectIt(string pageRange)
+    {
+        PdfConversionOptions options = new() { PageRange = pageRange };
+
+        Assert.Throws<ArgumentOutOfRangeException>(options.Validate);
     }
 
     [Fact]

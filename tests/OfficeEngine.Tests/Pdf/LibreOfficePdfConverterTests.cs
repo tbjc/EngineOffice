@@ -1,5 +1,6 @@
 using OfficeEngine.Tests.Support;
 using System.Text;
+using System.Text.RegularExpressions;
 using OfficeEngine;
 using OfficeEngine.Excel;
 using OfficeEngine.Pdf;
@@ -14,6 +15,29 @@ namespace OfficeEngine.Tests.Pdf;
 /// </summary>
 public sealed class LibreOfficePdfConverterTests
 {
+    [LibreOfficeFact]
+    public void Convert_WithAPageRange_ProducesOnlyThosePages()
+    {
+        using LibreOfficePdfConverter converter = new();
+        PdfConversionOptions options = new() { PageRange = "2-3" };
+        using MemoryStream source = new(CreateMultipageDocument(3));
+
+        PdfConversionResult result = converter.Convert(source, PdfSourceFormat.WordDocument, options);
+
+        Assert.Equal(2, CountPages(result.Pdf));
+    }
+
+    [LibreOfficeFact]
+    public void Convert_WithoutAPageRange_ProducesEveryPage()
+    {
+        using LibreOfficePdfConverter converter = new();
+        using MemoryStream source = new(CreateMultipageDocument(3));
+
+        PdfConversionResult result = converter.Convert(source, PdfSourceFormat.WordDocument);
+
+        Assert.Equal(3, CountPages(result.Pdf));
+    }
+
     [LibreOfficeFact]
     public void Convert_WordDocument_ProducesAPdf()
     {
@@ -209,6 +233,32 @@ public sealed class LibreOfficePdfConverterTests
         }
 
         return stream.ToArray();
+    }
+
+    private static byte[] CreateMultipageDocument(int pages)
+    {
+        using MemoryStream stream = new();
+        using (WordDocument document = WordDocument.Create())
+        {
+            for (int page = 1; page <= pages; page++)
+            {
+                Paragraph paragraph = document.AddParagraph($"Página {page}");
+                if (page < pages)
+                {
+                    paragraph.AddRun(string.Empty).AddBreak(BreakType.Page);
+                }
+            }
+
+            document.Save(stream);
+        }
+
+        return stream.ToArray();
+    }
+
+    private static int CountPages(byte[] pdf)
+    {
+        string text = Encoding.Latin1.GetString(pdf);
+        return Regex.Matches(text, @"/Type\s*/Page[^s]").Count;
     }
 
     private static int CountConversionDirectories(string root)

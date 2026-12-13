@@ -115,6 +115,12 @@ public sealed class LibreOfficePdfConverter : IPdfConverter, IDisposable
         {
             string extension = format == PdfSourceFormat.WordDocument ? ".docx" : ".xlsx";
             string filter = format == PdfSourceFormat.WordDocument ? "pdf:writer_pdf_Export" : "pdf:calc_pdf_Export";
+            string? pageRange = PdfPageRange.Normalize(options.PageRange);
+            if (pageRange is not null)
+            {
+                filter += ":{\"PageRange\":{\"type\":\"string\",\"value\":\"" + pageRange + "\"}}";
+            }
+
             string sourcePath = Path.Combine(inputDirectory, "source" + extension);
             File.WriteAllBytes(sourcePath, content);
 
