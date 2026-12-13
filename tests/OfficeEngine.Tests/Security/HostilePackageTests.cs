@@ -108,6 +108,21 @@ public sealed class HostilePackageTests
         Assert.Single(workbook.Worksheets);
     }
 
+    [Fact]
+    public void Open_AnOleContainer_ReportsEncryptionOrLegacyFormat()
+    {
+        // CFB/OLE header: encrypted OOXML and legacy binary formats use this container.
+        byte[] ole = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1, .. new byte[120]];
+
+        InvalidOfficeFileException word = Assert.Throws<InvalidOfficeFileException>(
+            () => WordDocument.Open(TestPackage.ToStream(ole)));
+        Assert.Contains("OLE container", word.Message);
+
+        InvalidOfficeFileException excel = Assert.Throws<InvalidOfficeFileException>(
+            () => ExcelWorkbook.Open(TestPackage.ToStream(ole)));
+        Assert.Contains("encrypted or password-protected", excel.Message);
+    }
+
     private static byte[] CreateWordDocument()
     {
         using MemoryStream stream = new();

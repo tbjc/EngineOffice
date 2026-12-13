@@ -28,6 +28,8 @@ internal static class OoxmlPackageInspector
         packageStream.Position = 0;
         try
         {
+            ThrowIfOleContainer(packageStream);
+            packageStream.Position = 0;
             using ZipArchive archive = new(packageStream, ZipArchiveMode.Read, leaveOpen: true);
 
             if (archive.Entries.Count > limits.MaxEntryCount)
@@ -63,6 +65,18 @@ internal static class OoxmlPackageInspector
         finally
         {
             packageStream.Position = origin;
+        }
+    }
+
+    private static void ThrowIfOleContainer(Stream packageStream)
+    {
+        ReadOnlySpan<byte> oleSignature = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1];
+        Span<byte> header = stackalloc byte[oleSignature.Length];
+        int read = packageStream.Read(header);
+        if (read == header.Length && header.SequenceEqual(oleSignature))
+        {
+            throw new InvalidOfficeFileException(
+                "The input is an OLE container, not an Office Open XML package. It may be an encrypted or password-protected Office document, or a legacy binary format.");
         }
     }
 }

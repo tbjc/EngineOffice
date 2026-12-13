@@ -228,6 +228,7 @@ declara sin criterio de aceptación y sin el registro de procedencia del ADR 004
 | 8.7 | Excel: protección de hoja y libro | `Worksheet.IsProtected/Protect/Unprotect` usa el verificador heredado de 16 bits; una contraseña incorrecta no modifica la hoja; la protección moderna se rechaza sin cambios; `Workbook.IsProtected` lee la protección de estructura/ventanas | Hecho |
 | 8.8 | PDF: contraseña del PDF generado | `PdfConversionOptions.PdfPassword` cifra el PDF producido por el motor externo; la contraseña se valida antes de arrancar y el PDF resultante contiene `/Encrypt` | Hecho |
 | 8.9 | PDF: versión PDF/A | `PdfConversionOptions.Version` pide PDF/A-1b/2b/3b al motor; la prueba observa el marcador `pdfaid` en el PDF producido | Hecho |
+| 8.10 | Seguridad: detección de contenedor OLE/cifrado | Abrir un CFB/OLE (cifrado o binario heredado) falla con `InvalidOfficeFileException` que explica que puede ser un documento cifrado o un formato heredado | Hecho |
 
 Resultados reales: `docs/adr/0044-clean-room-and-provenance.md`,
 `docs/adr/0045-excel-sheet-order-and-csv.md`, `docs/adr/0046-excel-worksheet-copy.md`,
@@ -240,6 +241,6 @@ Resultados reales: `docs/adr/0044-clean-room-and-provenance.md`,
 ### Siguiente bloque
 
 Dentro de **M** quedan marcas de agua y metadatos del PDF (pendientes de una verificación
-observable fiable) y el cifrado de documentos OOXML (contraseña de apertura, cambio grande). Cada
-una se detallará al abrir su alcance con su propio criterio de aceptación y su registro de
-procedencia.
+observable fiable) y el soporte real de cifrado de documentos OOXML (contraseña de apertura, cambio
+grande). Cada una se detallará al abrir su alcance con su propio criterio de aceptación y su registro
+de procedencia.

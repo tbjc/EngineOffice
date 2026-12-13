@@ -304,7 +304,7 @@ Leyenda:
 | Sin `eval` de fórmulas | Probado (por diseño) | Las fórmulas se escriben y se leen como texto; solo se lee el valor en caché y el recálculo se delega en el motor que abre el archivo |
 | Explicitud ante filas malformadas | Probado | `OpenedWorkbook_WithRowMissingIndex_*` |
 | Timeout / cancelación de operaciones | No iniciado | Requiere almacén con cancelación real (ADR 0004) |
-| Cifrado con contraseña | No iniciado | Un archivo cifrado no es un ZIP y se rechaza con `InvalidOfficeFileException`; sin soporte de contraseñas |
+| Cifrado con contraseña | No iniciado | Un contenedor OLE/CFB (cifrado o formato binario heredado) se detecta y se rechaza con `InvalidOfficeFileException` explicativa (`HostilePackageTests.Open_AnOleContainer_ReportsEncryptionOrLegacyFormat`); no hay soporte de lectura/escritura con contraseña |
 | Protección de hoja/libro | Probado | `ExcelProtectionTests` cubre `Worksheet.IsProtected/Protect/Unprotect` con el verificador heredado, rechazo de contraseña incorrecta, round-trip, copia y rechazo de protección moderna sin cambios; `Workbook.IsProtected` lee la protección de estructura/ventanas. No hay cifrado de documento ni verificación de protección moderna (ADR 0052) |
 
 ## Limitaciones globales conocidas (Fase 1, 2.1, 2.2, 2.2b y 2.3)
