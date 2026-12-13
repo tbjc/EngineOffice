@@ -49,6 +49,8 @@ File.WriteAllBytes("informe.pdf", result.Pdf);
   guárdalo en memoria y entrega ese flujo. Nunca se reutiliza una copia antigua en disco.
 - `PageRange` acepta páginas sueltas y rangos separados por coma o punto y coma (`1`, `2-3`,
   `1, 3-5`). Se valida antes de arrancar el motor; una página que no exista simplemente no aparece.
+  Se pasa como dato de filtro, así que necesita un LibreOffice que lo acepte (probado con 26.8.1.1);
+  una versión que lo ignore producirá el PDF completo.
 - El motor externo **no se distribuye** con la biblioteca: lo instala el usuario.
 - El PDF depende de la versión del motor, de las fuentes instaladas y de la configuración del
   sistema: **no hay equivalencia** con lo que imprimiría Microsoft Office.
