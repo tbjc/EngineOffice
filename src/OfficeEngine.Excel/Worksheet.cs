@@ -2,6 +2,7 @@ using OfficeEngine.OpenXml;
 using OfficeEngine.Formulas;
 using System.Globalization;
 using System.Text;
+using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using S = DocumentFormat.OpenXml.Spreadsheet;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
@@ -580,6 +581,98 @@ public sealed class Worksheet
 
             view.InsertAt(pane, 0);
         }
+    }
+
+    /// <summary>Gets whether the worksheet is protected against changes.</summary>
+    /// <remarks>
+    /// This is the sheet protection stored in the file, not document encryption. A worksheet with a
+    /// password keeps the legacy 16-bit verifier, which discourages accidental edits but does not
+    /// protect the data.
+    /// </remarks>
+    /// <exception cref="ObjectDisposedException">The workbook has been disposed.</exception>
+    public bool IsProtected
+    {
+        get
+        {
+            _workbook.ThrowIfDisposed();
+            S.SheetProtection? protection = Part().Worksheet!.GetFirstChild<S.SheetProtection>();
+            return protection is not null && (protection.Sheet?.Value ?? true);
+        }
+    }
+
+    /// <summary>Protects the worksheet, optionally with a password.</summary>
+    /// <param name="password">
+    /// The password that must be given to <see cref="Unprotect"/>, or <see langword="null"/> to
+    /// protect the worksheet without one.
+    /// </param>
+    /// <remarks>
+    /// The password is stored as the legacy 16-bit verifier of SpreadsheetML, not as text. Many
+    /// different passwords share the same verifier, so this protection deters edits but does not keep
+    /// the content confidential. A worksheet that already uses the modern password protection cannot
+    /// be changed by this version and is rejected.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">
+    /// The worksheet has modern password protection that this version cannot update.
+    /// </exception>
+    /// <exception cref="ObjectDisposedException">The workbook has been disposed.</exception>
+    public void Protect(string? password = null)
+    {
+        _workbook.ThrowIfDisposed();
+        S.Worksheet worksheet = Part().Worksheet!;
+        S.SheetProtection? protection = worksheet.GetFirstChild<S.SheetProtection>();
+        if (protection is null)
+        {
+            protection = new S.SheetProtection();
+            ExcelWorksheetLayout.InsertInOrder(worksheet, protection);
+        }
+        else if (HasModernProtection(protection))
+        {
+            throw new InvalidOperationException(
+                $"Worksheet '{Name}' uses the modern password protection, which this version cannot change.");
+        }
+
+        protection.Sheet = true;
+        protection.Password = string.IsNullOrEmpty(password)
+            ? null
+            : new HexBinaryValue(ExcelPasswordHash.Format(password));
+    }
+
+    /// <summary>Removes the protection of the worksheet.</summary>
+    /// <param name="password">
+    /// The password given to <see cref="Protect"/>, or <see langword="null"/> when the worksheet was
+    /// protected without one.
+    /// </param>
+    /// <remarks>Unprotecting a worksheet that is not protected does nothing.</remarks>
+    /// <exception cref="InvalidOperationException">
+    /// The password does not match or the worksheet has modern password protection that this version
+    /// cannot verify.
+    /// </exception>
+    /// <exception cref="ObjectDisposedException">The workbook has been disposed.</exception>
+    public void Unprotect(string? password = null)
+    {
+        _workbook.ThrowIfDisposed();
+        S.SheetProtection? protection = Part().Worksheet!.GetFirstChild<S.SheetProtection>();
+        if (protection is null)
+        {
+            return;
+        }
+
+        if (HasModernProtection(protection))
+        {
+            throw new InvalidOperationException(
+                $"Worksheet '{Name}' uses the modern password protection, which this version cannot verify.");
+        }
+
+        if (protection.Sheet?.Value != false
+            && protection.Password?.Value is string stored
+            && stored.Length > 0
+            && (string.IsNullOrEmpty(password) || !ExcelPasswordHash.Matches(stored, password)))
+        {
+            throw new InvalidOperationException(
+                $"The password does not match the protection of worksheet '{Name}'.");
+        }
+
+        protection.Remove();
     }
 
     /// <summary>Gets the height of a row in points, or <see langword="null"/> when it is the default.</summary>
@@ -1742,6 +1835,12 @@ public sealed class Worksheet
 
         pageSetup.FitToPage = enabled;
     }
+
+    private static bool HasModernProtection(S.SheetProtection protection)
+        => protection.AlgorithmName is not null
+            || protection.HashValue is not null
+            || protection.SaltValue is not null
+            || protection.SpinCount is not null;
 
     private S.SheetView? FindSheetView()
     {

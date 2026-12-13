@@ -73,12 +73,12 @@ Una fórmula aporta su valor almacenado, no su texto.
 - El nombre de una hoja no puede repetirse, ni llevar `\ / ? * [ ] :`, ni pasar de 31 caracteres.
 - Al reordenar con `Worksheets.Move`, los nombres definidos de una hoja y la pestaña activa siguen
   apuntando a la misma hoja.
-- `Worksheets.Copy` copia celdas, fórmulas, estilos, diseño, paneles, hipervínculos, nombres locales,
-  tablas, imágenes, comentarios con su dibujo y gráficos con sus series remapeadas a la copia. Las
-  tablas copiadas reciben un nombre nuevo y sus referencias estructuradas se reescriben. Si la hoja
-  tiene controles, una imagen de fondo, imágenes vinculadas, comentarios cuyo dibujo tenga relaciones
-  propias o un gráfico con libro embebido o datos externos, lanza `InvalidOperationException` y no
-  modifica el libro.
+- `Worksheets.Copy` copia celdas, fórmulas, estilos, diseño, paneles, protección, hipervínculos,
+  nombres locales, tablas, imágenes, comentarios con su dibujo y gráficos con sus series remapeadas a
+  la copia. Las tablas copiadas reciben un nombre nuevo y sus referencias estructuradas se
+  reescriben. Si la hoja tiene controles, una imagen de fondo, imágenes vinculadas, comentarios cuyo
+  dibujo tenga relaciones propias o un gráfico con libro embebido o datos externos, lanza
+  `InvalidOperationException` y no modifica el libro.
 - El CSV no conserva tipos: un texto que parece un número se convierte en número al abrirlo en
   Excel, y un texto que empieza por `=` puede interpretarse como fórmula. No se escapa por defecto
   porque eso alteraría el dato.

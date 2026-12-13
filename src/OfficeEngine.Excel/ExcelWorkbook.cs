@@ -80,6 +80,25 @@ public sealed class ExcelWorkbook : IDisposable
         }
     }
 
+    /// <summary>Gets whether the structure or the windows of the workbook are protected.</summary>
+    /// <remarks>
+    /// This is the workbook protection stored in the file, not document encryption. This version
+    /// reports it and preserves it when the workbook is saved; only the protection of a worksheet can
+    /// be created and removed through the API.
+    /// </remarks>
+    /// <exception cref="ObjectDisposedException">The workbook has been disposed.</exception>
+    public bool IsProtected
+    {
+        get
+        {
+            ThrowIfDisposed();
+            S.WorkbookProtection? protection = WorkbookPart.Workbook?.GetFirstChild<S.WorkbookProtection>();
+            return protection is not null
+                && ((protection.LockStructure?.Value ?? false)
+                    || (protection.LockWindows?.Value ?? false));
+        }
+    }
+
     /// <summary>Gets the defined names of the workbook, in the order they are stored.</summary>
     /// <remarks>
     /// The catalogue includes names scoped to the whole workbook and names scoped to a worksheet, and
@@ -611,7 +630,7 @@ public sealed class ExcelWorkbook : IDisposable
             foreach (DocumentFormat.OpenXml.OpenXmlElement child in worksheet.ChildElements)
             {
                 if (child.LocalName is "sheetData" or "dataValidations" or "autoFilter" or "tableParts"
-                    or "cols" or "sheetViews")
+                    or "cols" or "sheetViews" or "sheetProtection")
                 {
                     continue;
                 }

@@ -192,7 +192,7 @@ Leyenda:
 | Hojas: eliminar | Probado | `Worksheets_Remove_DeletesSheetButNotTheLastOne` |
 | Hojas: renombrar | Probado | `Worksheets_Rename_ValidatesUniquenessButAllowsCaseChange` |
 | Hojas: reordenar | Probado | `ExcelWorkbookTests.Worksheets_Move_ChangesTheTabOrderAndSurvivesTheRoundTrip`, `...Move_KeepsLocalNamesWithTheirSheet`, `...Move_KeepsTheActiveTabOnTheSameSheet` |
-| Hojas: copiar | Probado | `ExcelWorksheetCopyTests.Copy_*` cubre celdas, fórmulas, estilos, diseño, paneles, hipervínculos, nombres locales, tablas, imágenes, comentarios con su VML y gráficos con sus series remapeadas; una hoja con controles, imagen de fondo, imágenes vinculadas, un VML con relaciones o un gráfico con libro embebido o datos externos se rechaza con `InvalidOperationException` |
+| Hojas: copiar | Probado | `ExcelWorksheetCopyTests.Copy_*` cubre celdas, fórmulas, estilos, diseño, paneles, hipervínculos, nombres locales, tablas, imágenes, comentarios con su VML y gráficos con sus series remapeadas; `ExcelProtectionTests.Copy_KeepsTheProtectionIndependentFromTheSource` cubre la protección; una hoja con controles, imagen de fondo, imágenes vinculadas, un VML con relaciones o un gráfico con libro embebido o datos externos se rechaza con `InvalidOperationException` |
 | Validación de nombres de hoja | Probado | `Worksheets_Add_RejectsDuplicateAndInvalidNames` |
 | Celdas por dirección A1 | Probado | `ExcelWorkbookTests` (varios) |
 | Celdas por índice de fila/columna (1-based) | Probado | `ExcelCellIndexTests.CellIndexer_*`, `...CellHandle_ReportsTheRowAndColumnOfItsReference`, `ExcelInteropTests.ProducedPackage_WithCellWrittenByIndex_IsValidAndReadableByTheSdk` |
@@ -305,7 +305,7 @@ Leyenda:
 | Explicitud ante filas malformadas | Probado | `OpenedWorkbook_WithRowMissingIndex_*` |
 | Timeout / cancelación de operaciones | No iniciado | Requiere almacén con cancelación real (ADR 0004) |
 | Cifrado con contraseña | No iniciado | Un archivo cifrado no es un ZIP y se rechaza con `InvalidOfficeFileException`; sin soporte de contraseñas |
-| Protección de hoja/libro | No iniciado | No se interpreta ni se desprotege. Por el diseño de preservación no debería eliminarse, pero **no está probado específicamente** aún |
+| Protección de hoja/libro | Probado | `ExcelProtectionTests` cubre `Worksheet.IsProtected/Protect/Unprotect` con el verificador heredado, rechazo de contraseña incorrecta, round-trip, copia y rechazo de protección moderna sin cambios; `Workbook.IsProtected` lee la protección de estructura/ventanas. No hay cifrado de documento ni verificación de protección moderna (ADR 0052) |
 
 ## Limitaciones globales conocidas (Fase 1, 2.1, 2.2, 2.2b y 2.3)
 
