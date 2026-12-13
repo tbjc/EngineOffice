@@ -21,6 +21,7 @@ internal static class FormulaNames
             ["CONTAR.BLANCO"] = "COUNTBLANK",
             ["CONTAR.SI"] = "COUNTIF",
             ["SUMAR.SI"] = "SUMIF",
+            ["PROMEDIO.SI"] = "AVERAGEIF",
             ["Y"] = "AND",
             ["O"] = "OR",
             ["NO"] = "NOT",

@@ -561,6 +561,7 @@ docs-site/                 Sitio de documentación (Docusaurus): índice, Word, 
 - ADR de protección del libro: [docs/adr/0056-excel-workbook-protection.md](docs/adr/0056-excel-workbook-protection.md)
 - ADR de funciones de fórmula COUNTBLANK/ISERR/ISNA/IFNA: [docs/adr/0057-formula-countblank-iserr-isna-ifna.md](docs/adr/0057-formula-countblank-iserr-isna-ifna.md)
 - ADR de COUNTIF/SUMIF: [docs/adr/0058-formula-countif-sumif.md](docs/adr/0058-formula-countif-sumif.md)
+- ADR de AVERAGEIF: [docs/adr/0059-formula-averageif.md](docs/adr/0059-formula-averageif.md)
 - Matriz de fórmulas soportadas: [docs/formula-matrix.md](docs/formula-matrix.md)
 - Reglas de desarrollo: [`AGENT.md`](AGENT.md) · Especificación funcional: [`PROMPT.md`](PROMPT.md)
 

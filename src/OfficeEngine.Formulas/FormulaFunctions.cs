@@ -74,6 +74,7 @@ internal static class FormulaFunctions
             ["COUNTBLANK"] = new("COUNTBLANK", 1, int.MaxValue, (args, context) => (double)CountBlanks(args, context)),
             ["COUNTIF"] = new("COUNTIF", 2, 2, (args, context) => CountIf(args, context)),
             ["SUMIF"] = new("SUMIF", 2, 3, (args, context) => SumIf(args, context)),
+            ["AVERAGEIF"] = new("AVERAGEIF", 2, 3, (args, context) => AverageIf(args, context)),
             ["AND"] = new("AND", 1, int.MaxValue, (args, context) => Booleans(args, context).All(value => value)),
             ["OR"] = new("OR", 1, int.MaxValue, (args, context) => Booleans(args, context).Any(value => value)),
             ["NOT"] = new("NOT", 1, 1, (args, _) => !FormulaValues.ToBoolean(args[0])),
@@ -456,6 +457,54 @@ internal static class FormulaFunctions
         }
 
         return sum;
+    }
+
+    private static double AverageIf(object?[] arguments, IFormulaContext context)
+    {
+        if (arguments[0] is not FormulaRange range)
+        {
+            throw new FormulaErrorException(FormulaError.Value);
+        }
+
+        FormulaRange averageRange = arguments.Length == 3
+            ? arguments[2] as FormulaRange ?? throw new FormulaErrorException(FormulaError.Value)
+            : range;
+
+        Func<object?, bool> matches = CreateCriteria(arguments[1]);
+        double sum = 0d;
+        int count = 0;
+        for (int rowOffset = 0; rowOffset <= range.LastRow - range.FirstRow; rowOffset++)
+        {
+            for (int columnOffset = 0; columnOffset <= range.LastColumn - range.FirstColumn; columnOffset++)
+            {
+                context.TryGetCellValue(range.SheetName, range.FirstRow + rowOffset, range.FirstColumn + columnOffset, out object? candidate);
+                if (!matches(candidate))
+                {
+                    continue;
+                }
+
+                int valueRow = averageRange.FirstRow + rowOffset;
+                int valueColumn = averageRange.FirstColumn + columnOffset;
+                if (valueRow > averageRange.LastRow || valueColumn > averageRange.LastColumn)
+                {
+                    continue;
+                }
+
+                context.TryGetCellValue(averageRange.SheetName, valueRow, valueColumn, out object? value);
+                if (value is double number)
+                {
+                    sum += number;
+                    count++;
+                }
+            }
+        }
+
+        if (count == 0)
+        {
+            throw new FormulaErrorException(FormulaError.DivideByZero);
+        }
+
+        return sum / count;
     }
 
     private static Func<object?, bool> CreateCriteria(object? criteria)
