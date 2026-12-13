@@ -363,4 +363,22 @@ public sealed class ExcelFormulaTests
         Assert.Equal("hola mundo", workbook.EvaluateFormula("=SUBSTITUTE(\"hola hola\",\"hola\",\"mundo\",2)"));
         Assert.Equal("mundo mundo", workbook.EvaluateFormula("=SUBSTITUTE(\"hola hola\",\"hola\",\"mundo\")"));
     }
+
+    [Fact]
+    public void EvaluateFormula_SupportsFindSearchReplaceValueTAndN()
+    {
+        using ExcelWorkbook workbook = ExcelWorkbook.Create();
+        Worksheet sheet = workbook.Worksheets[0];
+        sheet["A1"].Value = "Hola mundo";
+
+        Assert.Equal(6d, workbook.EvaluateFormula("=FIND(\"mundo\",A1)"));
+        Assert.Equal(6d, workbook.EvaluateFormula("=SEARCH(\"MUNDO\",A1)"));
+        Assert.Equal(1d, workbook.EvaluateFormula("=SEARCH(\"h*o\",A1)"));
+        Assert.Equal("Hola Excel", workbook.EvaluateFormula("=REPLACE(A1,6,5,\"Excel\")"));
+        Assert.Equal(42d, workbook.EvaluateFormula("=VALUE(\"42\")"));
+        Assert.Equal("Hola mundo", workbook.EvaluateFormula("=T(A1)"));
+        Assert.Equal(string.Empty, workbook.EvaluateFormula("=T(42)"));
+        Assert.Equal(42d, workbook.EvaluateFormula("=N(42)"));
+        Assert.Equal(0d, workbook.EvaluateFormula("=N(\"x\")"));
+    }
 }

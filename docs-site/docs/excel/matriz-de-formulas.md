@@ -9,7 +9,7 @@ sidebar_label: Matriz de fórmulas
 Publicada con el incremento 6.2 (ADR 0043). Es el contrato exacto de lo que el motor
 `OfficeEngine.Formulas` calcula: lo que no está aquí, **no** se calcula.
 
-Son **47 funciones**, con **91 nombres**: el nombre en inglés y, cuando existe, el de Excel en
+Son **53 funciones**, con **101 nombres**: el nombre en inglés y, cuando existe, el de Excel en
 español.
 
 ## Los nombres en español
@@ -83,6 +83,12 @@ evalúa. El texto de los literales no se toca.
 | `REPETIR` / `REPT` | 2 | Repite el texto N veces. |
 | `IGUAL` / `EXACT` | 2 | Compara dos textos (distingue mayúsculas). |
 | `SUSTITUIR` / `SUBSTITUTE` | 3..4 | Reemplaza texto; opcionalmente solo una ocurrencia. |
+| `ENCONTRAR` / `FIND` | 2..3 | Posición de un texto (distingue mayúsculas). |
+| `HALLAR` / `SEARCH` | 2..3 | Posición de un texto (sin distinguir mayúsculas; admite * y ?). |
+| `REEMPLAZAR` / `REPLACE` | 4 | Reemplaza por posición y longitud. |
+| `VALOR` / `VALUE` | 1 | Convierte texto a número. |
+| `T` | 1 | Devuelve el texto o cadena vacía. |
+| `N` | 1 | Convierte a número (texto->0, bool->1/0). |
 | `ESBLANCO` / `ISBLANK` | 1 | Verdadero si la celda está vacía. |
 | `ESNUMERO` / `ISNUMBER` | 1 | Verdadero si el valor es un número. |
 | `ESTEXTO` / `ISTEXT` | 1 | Verdadero si el valor es un texto. |

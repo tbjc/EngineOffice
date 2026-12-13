@@ -565,6 +565,7 @@ docs-site/                 Sitio de documentación (Docusaurus): índice, Word, 
 - ADR de COUNTIFS/SUMIFS/AVERAGEIFS: [docs/adr/0060-formula-ifs.md](docs/adr/0060-formula-ifs.md)
 - ADR de MINIFS/MAXIFS: [docs/adr/0061-formula-minifs-maxifs.md](docs/adr/0061-formula-minifs-maxifs.md)
 - ADR de REPT/EXACT/SUBSTITUTE: [docs/adr/0062-formula-rept-exact-substitute.md](docs/adr/0062-formula-rept-exact-substitute.md)
+- ADR de FIND/SEARCH/REPLACE/VALUE/T/N: [docs/adr/0063-formula-find-search-replace-value-t-n.md](docs/adr/0063-formula-find-search-replace-value-t-n.md)
 - Matriz de fórmulas soportadas: [docs/formula-matrix.md](docs/formula-matrix.md)
 - Reglas de desarrollo: [`AGENT.md`](AGENT.md) · Especificación funcional: [`PROMPT.md`](PROMPT.md)
 

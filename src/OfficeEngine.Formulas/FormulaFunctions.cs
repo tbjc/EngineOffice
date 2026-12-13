@@ -194,6 +194,41 @@ internal static class FormulaFunctions
 
                 return text.Replace(oldText, newText, StringComparison.Ordinal);
             }),
+            ["FIND"] = new("FIND", 2, 3, (args, _) => FindText(args, caseInsensitive: false)),
+            ["SEARCH"] = new("SEARCH", 2, 3, (args, _) => FindText(args, caseInsensitive: true)),
+            ["REPLACE"] = new("REPLACE", 4, 4, (args, _) =>
+            {
+                string oldText = FormulaValues.ToText(args[0]);
+                int start = (int)FormulaValues.ToNumber(args[1]);
+                int count = (int)FormulaValues.ToNumber(args[2]);
+                string newText = FormulaValues.ToText(args[3]);
+                if (start < 1 || count < 0)
+                {
+                    throw new FormulaErrorException(FormulaError.Value);
+                }
+
+                int index = Math.Min(start - 1, oldText.Length);
+                int remove = Math.Min(count, oldText.Length - index);
+                return string.Concat(oldText.AsSpan(0, index), newText, oldText.AsSpan(index + remove));
+            }),
+            ["VALUE"] = new("VALUE", 1, 1, (args, _) =>
+            {
+                string text = FormulaValues.ToText(args[0]).Trim();
+                if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double number))
+                {
+                    return number;
+                }
+
+                throw new FormulaErrorException(FormulaError.Value);
+            }),
+            ["T"] = new("T", 1, 1, (args, _) => args[0] is string text ? text : string.Empty),
+            ["N"] = new("N", 1, 1, (args, _) => args[0] switch
+            {
+                double number => number,
+                bool boolean => boolean ? 1d : 0d,
+                FormulaError error => error,
+                _ => 0d,
+            }, acceptsErrors: true),
             ["ISBLANK"] = new("ISBLANK", 1, 1, (args, _) => args[0] is null),
             ["ISNUMBER"] = new("ISNUMBER", 1, 1, (args, _) => args[0] is double),
             ["ISTEXT"] = new("ISTEXT", 1, 1, (args, _) => args[0] is string),
@@ -460,6 +495,93 @@ internal static class FormulaFunctions
         }
 
         return builder.ToString();
+    }
+
+    private static double FindText(object?[] arguments, bool caseInsensitive)
+    {
+        string find = FormulaValues.ToText(arguments[0]);
+        string within = FormulaValues.ToText(arguments[1]);
+        int start = arguments.Length == 3 ? (int)FormulaValues.ToNumber(arguments[2]) : 1;
+        if (start < 1 || start > within.Length + 1)
+        {
+            throw new FormulaErrorException(FormulaError.Value);
+        }
+
+        int index = caseInsensitive
+            ? IndexOfSearch(within, find, start - 1)
+            : within.IndexOf(find, start - 1, StringComparison.Ordinal);
+        if (index < 0)
+        {
+            throw new FormulaErrorException(FormulaError.Value);
+        }
+
+        return index + 1;
+    }
+
+    private static int IndexOfSearch(string within, string find, int startIndex)
+    {
+        if (find.Length == 0)
+        {
+            return startIndex;
+        }
+
+        bool hasWildcard = find.Contains('*') || find.Contains('?');
+        for (int i = startIndex; i <= within.Length - (hasWildcard ? 0 : find.Length); i++)
+        {
+            if (hasWildcard)
+            {
+                if (MatchWildcardPrefix(within.AsSpan(i), find.AsSpan()))
+                {
+                    return i;
+                }
+            }
+            else if (string.Compare(within, i, find, 0, find.Length, StringComparison.OrdinalIgnoreCase) == 0)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private static bool MatchWildcardPrefix(ReadOnlySpan<char> text, ReadOnlySpan<char> pattern)
+    {
+        int t = 0;
+        int p = 0;
+        int starText = -1;
+        int starPattern = -1;
+        while (p < pattern.Length)
+        {
+            if (p < pattern.Length && pattern[p] == '*')
+            {
+                starPattern = p++;
+                starText = t;
+                continue;
+            }
+
+            if (t < text.Length && (pattern[p] == '?' || char.ToUpperInvariant(pattern[p]) == char.ToUpperInvariant(text[t])))
+            {
+                t++;
+                p++;
+                continue;
+            }
+
+            if (starPattern >= 0)
+            {
+                p = starPattern + 1;
+                t = ++starText;
+                if (t > text.Length)
+                {
+                    return false;
+                }
+
+                continue;
+            }
+
+            return false;
+        }
+
+        return true;
     }
 
     private static double CountIf(object?[] arguments, IFormulaContext context)
