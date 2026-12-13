@@ -21,6 +21,7 @@ La conversión falla con un error **tipado**, y siempre con su motivo.
 | El rango de páginas no tiene un formato válido | `ArgumentOutOfRangeException` |
 | La contraseña del PDF está vacía | `ArgumentOutOfRangeException` |
 | La versión del PDF no está definida | `ArgumentOutOfRangeException` |
+| La marca de agua está vacía | `ArgumentOutOfRangeException` |
 | El documento de entrada supera el tamaño máximo | `OfficeResourceLimitExceededException` |
 | El PDF produced supera el tamaño máximo | `OfficeResourceLimitExceededException` |
 

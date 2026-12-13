@@ -270,7 +270,7 @@ Leyenda:
 | Aislamiento del motor (perfil, temporales, tiempo de espera, límites) | Probado | `...Convert_LeavesNoTemporaryDirectoryBehind`, `...Convert_WithATooShortTimeout_Fails`, `...Convert_WithAnInputLargerThanTheLimit_Throws` |
 | Motor ausente o versión anterior a la mínima | Probado | `...Convert_WithAMissingEngine_Fails`, `TheEngine_ReportsItsPathAndVersion` |
 | Equivalencia visual con Microsoft Office | Limitación conocida | El PDF depende de la versión de LibreOffice, de las fuentes y de la configuración del sistema (ADR 0038) |
-| Opciones del PDF (páginas, marcas de agua, cifrado, metadatos) | En progreso | Rango de páginas (ADR 0051), contraseña del PDF generado (ADR 0053) y versión PDF/A con marcador `pdfaid` (ADR 0054) probados. Marcas de agua y metadatos siguen sin iniciar |
+| Opciones del PDF (páginas, marcas de agua, cifrado, metadatos) | En progreso | Rango de páginas (ADR 0051), contraseña del PDF (ADR 0053), versión PDF/A con marcador `pdfaid` (ADR 0054) y marca de agua como opción aceptada por el motor (ADR 0055, sin verificación visual) probados. Metadatos siguen sin iniciar |
 
 ## DOC/XLS heredados (OfficeEngine.Legacy)
 

@@ -91,6 +91,22 @@ public sealed class PdfContractTests
     }
 
     [Fact]
+    public void Options_WithAnEmptyWatermark_RejectIt()
+    {
+        PdfConversionOptions options = new() { Watermark = string.Empty };
+
+        Assert.Throws<ArgumentOutOfRangeException>(options.Validate);
+    }
+
+    [Fact]
+    public void Options_WithAWatermark_AcceptIt()
+    {
+        PdfConversionOptions options = new() { Watermark = "CONFIDENCIAL" };
+
+        options.Validate();
+    }
+
+    [Fact]
     public void Result_ExposesThePdfAndTheDiagnostics()
     {
         byte[] pdf = [1, 2, 3];

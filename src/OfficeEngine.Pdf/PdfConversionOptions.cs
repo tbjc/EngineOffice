@@ -42,6 +42,12 @@ public sealed class PdfConversionOptions
     /// <summary>The PDF variant to produce. The default leaves the choice to the engine.</summary>
     public PdfVersion Version { get; init; } = PdfVersion.Default;
 
+    /// <summary>
+    /// Watermark text drawn by the external engine on the produced PDF, or <see langword="null"/>
+    /// for no watermark.
+    /// </summary>
+    public string? Watermark { get; init; }
+
     /// <summary>Checks that the limits and the timeout are usable.</summary>
     /// <exception cref="ArgumentOutOfRangeException">A limit is not positive or the timeout is out of range.</exception>
     public void Validate()
@@ -80,6 +86,14 @@ public sealed class PdfConversionOptions
                 nameof(Version),
                 Version,
                 "The PDF version is not defined.");
+        }
+
+        if (Watermark is not null && Watermark.Length == 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(Watermark),
+                Watermark,
+                "The watermark must not be empty. Use null to leave the PDF without a watermark.");
         }
     }
 }

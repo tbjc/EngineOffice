@@ -67,6 +67,21 @@ public sealed class LibreOfficePdfConverterTests
     }
 
     [LibreOfficeFact]
+    public void Convert_WithAWatermark_ProducesAValidPdf()
+    {
+        // The watermark text is not reliably observable as plain bytes in the compressed PDF, so the
+        // test only proves the engine accepts the option and returns a valid PDF.
+        using LibreOfficePdfConverter converter = new();
+        PdfConversionOptions options = new() { Watermark = "CONFIDENCIAL" };
+        using MemoryStream source = new(CreateDocument("contenido"));
+
+        PdfConversionResult result = converter.Convert(source, PdfSourceFormat.WordDocument, options);
+
+        Assert.Equal("%PDF-", Encoding.ASCII.GetString(result.Pdf, 0, 5));
+        Assert.True(result.Pdf.Length > 0);
+    }
+
+    [LibreOfficeFact]
     public void Convert_WordDocument_ProducesAPdf()
     {
         using LibreOfficePdfConverter converter = new();

@@ -229,6 +229,7 @@ declara sin criterio de aceptación y sin el registro de procedencia del ADR 004
 | 8.8 | PDF: contraseña del PDF generado | `PdfConversionOptions.PdfPassword` cifra el PDF producido por el motor externo; la contraseña se valida antes de arrancar y el PDF resultante contiene `/Encrypt` | Hecho |
 | 8.9 | PDF: versión PDF/A | `PdfConversionOptions.Version` pide PDF/A-1b/2b/3b al motor; la prueba observa el marcador `pdfaid` en el PDF producido | Hecho |
 | 8.10 | Seguridad: detección de contenedor OLE/cifrado | Abrir un CFB/OLE (cifrado o binario heredado) falla con `InvalidOfficeFileException` que explica que puede ser un documento cifrado o un formato heredado | Hecho |
+| 8.11 | PDF: marca de agua | `PdfConversionOptions.Watermark` pasa el texto al motor; la prueba verifica que la opción es aceptada y produce un PDF válido (la presencia visual no se afirma) | Hecho |
 
 Resultados reales: `docs/adr/0044-clean-room-and-provenance.md`,
 `docs/adr/0045-excel-sheet-order-and-csv.md`, `docs/adr/0046-excel-worksheet-copy.md`,
@@ -236,11 +237,10 @@ Resultados reales: `docs/adr/0044-clean-room-and-provenance.md`,
 `docs/adr/0048-excel-error-values.md`, `docs/adr/0049-excel-worksheet-copy-comments.md`,
 `docs/adr/0050-excel-worksheet-copy-charts.md`, `docs/adr/0051-pdf-page-range.md`,
 `docs/adr/0052-excel-sheet-protection.md`, `docs/adr/0053-pdf-password.md`,
-`docs/adr/0054-pdf-version.md` y `docs/risks-and-dependencies.md`.
+`docs/adr/0054-pdf-version.md`, `docs/adr/0055-pdf-watermark.md` y `docs/risks-and-dependencies.md`.
 
 ### Siguiente bloque
 
-Dentro de **M** quedan marcas de agua y metadatos del PDF (pendientes de una verificación
-observable fiable) y el soporte real de cifrado de documentos OOXML (contraseña de apertura, cambio
-grande). Cada una se detallará al abrir su alcance con su propio criterio de aceptación y su registro
-de procedencia.
+Dentro de **M** quedan metadatos del PDF (pendientes de una verificación observable fiable) y el
+soporte real de cifrado de documentos OOXML (contraseña de apertura, cambio grande). Cada una se
+detallará al abrir su alcance con su propio criterio de aceptación y su registro de procedencia.

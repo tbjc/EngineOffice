@@ -116,9 +116,9 @@ public sealed class LibreOfficePdfConverter : IPdfConverter, IDisposable
             string extension = format == PdfSourceFormat.WordDocument ? ".docx" : ".xlsx";
             string filter = format == PdfSourceFormat.WordDocument ? "pdf:writer_pdf_Export" : "pdf:calc_pdf_Export";
             string? pageRange = PdfPageRange.Normalize(options.PageRange);
-            if (pageRange is not null || options.PdfPassword is not null || options.Version != PdfVersion.Default)
+            if (pageRange is not null || options.PdfPassword is not null || options.Version != PdfVersion.Default || options.Watermark is not null)
             {
-                System.Collections.Generic.List<string> properties = new(4);
+                System.Collections.Generic.List<string> properties = new(5);
                 if (pageRange is not null)
                 {
                     properties.Add("\"PageRange\":{\"type\":\"string\",\"value\":\"" + pageRange + "\"}");
@@ -134,6 +134,11 @@ public sealed class LibreOfficePdfConverter : IPdfConverter, IDisposable
                 if (options.Version != PdfVersion.Default)
                 {
                     properties.Add("\"SelectPdfVersion\":{\"type\":\"long\",\"value\":\"" + ((int)options.Version).ToString(System.Globalization.CultureInfo.InvariantCulture) + "\"}");
+                }
+
+                if (options.Watermark is not null)
+                {
+                    properties.Add("\"Watermark\":{\"type\":\"string\",\"value\":\"" + EscapeJsonString(options.Watermark) + "\"}");
                 }
 
                 filter += ":{" + string.Join(",", properties) + "}";
