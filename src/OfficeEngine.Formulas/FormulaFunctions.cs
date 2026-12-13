@@ -82,6 +82,8 @@ internal static class FormulaFunctions
             ["MAXIFS"] = new("MAXIFS", 3, int.MaxValue, (args, context) => MinMaxIfs(args, context, minimum: false)),
             ["MATCH"] = new("MATCH", 2, 3, (args, context) => MatchLookup(args, context)),
             ["INDEX"] = new("INDEX", 2, 3, (args, context) => IndexLookup(args, context)),
+            ["VLOOKUP"] = new("VLOOKUP", 3, 4, (args, context) => LookupInTable(args, context, vertical: true)),
+            ["HLOOKUP"] = new("HLOOKUP", 3, 4, (args, context) => LookupInTable(args, context, vertical: false)),
             ["AND"] = new("AND", 1, int.MaxValue, (args, context) => Booleans(args, context).All(value => value)),
             ["OR"] = new("OR", 1, int.MaxValue, (args, context) => Booleans(args, context).Any(value => value)),
             ["NOT"] = new("NOT", 1, 1, (args, _) => !FormulaValues.ToBoolean(args[0])),
@@ -882,6 +884,60 @@ internal static class FormulaFunctions
 
         context.TryGetCellValue(range.SheetName, range.FirstRow + rowNum - 1, range.FirstColumn + colNum - 1, out object? value);
         return value;
+    }
+
+    private static object? LookupInTable(object?[] arguments, IFormulaContext context, bool vertical)
+    {
+        object? lookup = arguments[0];
+        if (arguments[1] is not FormulaRange range)
+        {
+            throw new FormulaErrorException(FormulaError.Value);
+        }
+
+        int index = (int)FormulaValues.ToNumber(arguments[2]);
+        bool approximate = arguments.Length == 4 ? FormulaValues.ToBoolean(arguments[3]) : true;
+        int maxIndex = vertical ? (range.LastColumn - range.FirstColumn + 1) : (range.LastRow - range.FirstRow + 1);
+        int count = vertical ? (range.LastRow - range.FirstRow + 1) : (range.LastColumn - range.FirstColumn + 1);
+        if (index < 1 || index > maxIndex)
+        {
+            throw new FormulaErrorException(FormulaError.Reference);
+        }
+
+        int best = -1;
+        for (int i = 0; i < count; i++)
+        {
+            int row = vertical ? range.FirstRow + i : range.FirstRow;
+            int column = vertical ? range.FirstColumn : range.FirstColumn + i;
+            context.TryGetCellValue(range.SheetName, row, column, out object? value);
+            int cmp = CompareLookup(value, lookup);
+            if (cmp == 0)
+            {
+                best = i;
+                break;
+            }
+
+            if (approximate)
+            {
+                if (cmp < 0)
+                {
+                    best = i;
+                }
+                else
+                {
+                    break;
+                }
+            }
+        }
+
+        if (best < 0)
+        {
+            throw new FormulaErrorException(FormulaError.NotAvailable);
+        }
+
+        int resultRow = vertical ? range.FirstRow + best : range.FirstRow + index - 1;
+        int resultColumn = vertical ? range.FirstColumn + index - 1 : range.FirstColumn + best;
+        context.TryGetCellValue(range.SheetName, resultRow, resultColumn, out object? result);
+        return result;
     }
 
     private static int CompareLookup(object? left, object? right)

@@ -371,6 +371,22 @@ public sealed class ExcelFormulaTests
     }
 
     [Fact]
+    public void EvaluateFormula_SupportsVLookupAndHLookup()
+    {
+        using ExcelWorkbook workbook = ExcelWorkbook.Create();
+        Worksheet sheet = workbook.Worksheets[0];
+        sheet["A1"].Value = 1d; sheet["B1"].Value = "uno";
+        sheet["A2"].Value = 2d; sheet["B2"].Value = "dos";
+        sheet["A3"].Value = 3d; sheet["B3"].Value = "tres";
+        sheet["D1"].Value = 10d; sheet["E1"].Value = 20d; sheet["F1"].Value = 30d;
+        sheet["D2"].Value = "diez"; sheet["E2"].Value = "veinte"; sheet["F2"].Value = "treinta";
+
+        Assert.Equal("dos", workbook.EvaluateFormula("=VLOOKUP(2,A1:B3,2,FALSE)"));
+        Assert.Equal("dos", workbook.EvaluateFormula("=VLOOKUP(2.5,A1:B3,2,TRUE)"));
+        Assert.Equal("veinte", workbook.EvaluateFormula("=HLOOKUP(20,D1:F2,2,FALSE)"));
+    }
+
+    [Fact]
     public void EvaluateFormula_SupportsReptExactAndSubstitute()
     {
         using ExcelWorkbook workbook = ExcelWorkbook.Create();

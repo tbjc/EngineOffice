@@ -567,6 +567,7 @@ docs-site/                 Sitio de documentación (Docusaurus): índice, Word, 
 - ADR de REPT/EXACT/SUBSTITUTE: [docs/adr/0062-formula-rept-exact-substitute.md](docs/adr/0062-formula-rept-exact-substitute.md)
 - ADR de FIND/SEARCH/REPLACE/VALUE/T/N: [docs/adr/0063-formula-find-search-replace-value-t-n.md](docs/adr/0063-formula-find-search-replace-value-t-n.md)
 - ADR de MATCH/INDEX: [docs/adr/0064-formula-match-index.md](docs/adr/0064-formula-match-index.md)
+- ADR de VLOOKUP/HLOOKUP: [docs/adr/0065-formula-vlookup-hlookup.md](docs/adr/0065-formula-vlookup-hlookup.md)
 - Matriz de fórmulas soportadas: [docs/formula-matrix.md](docs/formula-matrix.md)
 - Reglas de desarrollo: [`AGENT.md`](AGENT.md) · Especificación funcional: [`PROMPT.md`](PROMPT.md)
 

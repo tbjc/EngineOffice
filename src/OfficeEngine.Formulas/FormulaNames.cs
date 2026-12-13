@@ -29,6 +29,8 @@ internal static class FormulaNames
             ["MAX.SI.CONJUNTO"] = "MAXIFS",
             ["COINCIDIR"] = "MATCH",
             ["INDICE"] = "INDEX",
+            ["BUSCARV"] = "VLOOKUP",
+            ["BUSCARH"] = "HLOOKUP",
             ["Y"] = "AND",
             ["O"] = "OR",
             ["NO"] = "NOT",
