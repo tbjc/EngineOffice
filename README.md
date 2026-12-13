@@ -3,7 +3,17 @@
 Librería .NET independiente para **crear, leer, editar y guardar** documentos Word (`.docx`) y
 libros Excel (`.xlsx`), y para **convertirlos a PDF** con un motor externo detrás de una interfaz.
 
-> **Estado: fases 0 a 6 completadas; la fase 7 (publicación) está pendiente.** La Fase 8
+- NuGet: `OfficeEngine` (paquete único)
+- Repositorio: https://github.com/tbjc/EngineOffice
+- Documentación: https://tbjc.github.io/EngineOffice/
+
+## Instalación
+
+```bash
+dotnet add package OfficeEngine
+```
+
+> **Estado: fases 0 a 6 completadas; la fase 7 (publicación) está en preparación (paquete NuGet único `OfficeEngine`).** La Fase 8
 > (ampliación funcional) está en curso: el 8.0 fija el marco legal y de procedencia, el 8.1
 > reordena hojas y exporta a CSV, el 8.2 copia hojas, el 8.3 copia tablas e imágenes, el 8.4 copia
 > comentarios, el 8.5 copia gráficos, el 8.6 permite exportar un rango de páginas a PDF, el 8.7
@@ -151,7 +161,7 @@ libros Excel (`.xlsx`), y para **convertirlos a PDF** con un motor externo detr�
   parte de medios y su dibujo.
 - Escribir **gráficos** de columna, barra, línea o sector (`Worksheet.AddChart`), con una serie y su
   caché de datos.
-- **Calcular fórmulas** con el motor propio (`OfficeEngine.Formulas`, 34 funciones en inglés y español).
+- **Calcular fórmulas** con el motor propio (`OfficeEngine.Formulas`, 70 funciones en inglés y español).
   `ExcelWorkbook.EvaluateFormula("=A1*B1")` evalúa sobre los **valores** del libro; el motor no sigue
   dependencias ni recalcula nada. La matriz de lo que se soporta está en
   [`docs/formula-matrix.md`](docs/formula-matrix.md).
@@ -471,6 +481,8 @@ La solución compila con **cero avisos** (`TreatWarningsAsErrors`) y la suite pa
 [`docs/phase-2-report.md`](docs/phase-2-report.md) y [`docs/phase-3-report.md`](docs/phase-3-report.md)).
 
 ## Estructura del repositorio
+
+El código fuente está organizado por proyectos, pero la distribución NuGet es un solo paquete: **OfficeEngine**.
 
 ```
 src/OfficeEngine.Core      Contratos, opciones, límites, diagnósticos y errores tipados

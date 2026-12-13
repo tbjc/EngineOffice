@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>OfficeEngine</RootNamespace>
+    <AssemblyName>OfficeEngine</AssemblyName>
+    <PackageId>OfficeEngine</PackageId>
+    <IsPackable>true</IsPackable>
+    <Description>Single-package distribution of OfficeEngine: create, read, edit and save Word (.docx) and Excel (.xlsx) documents, and convert them to PDF through an external engine.</Description>
+    <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);CopyProjectReferencesToPackage</TargetsForTfmSpecificBuildOutput>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OfficeEngine.Core\OfficeEngine.Core.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\OfficeEngine.OpenXml\OfficeEngine.OpenXml.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\OfficeEngine.Formulas\OfficeEngine.Formulas.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\OfficeEngine.Word\OfficeEngine.Word.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\OfficeEngine.Excel\OfficeEngine.Excel.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\OfficeEngine.Pdf\OfficeEngine.Pdf.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\OfficeEngine.LibreOffice\OfficeEngine.LibreOffice.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\OfficeEngine.Pdf.LibreOffice\OfficeEngine.Pdf.LibreOffice.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\OfficeEngine.Legacy\OfficeEngine.Legacy.csproj" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="DocumentFormat.OpenXml" />
+  </ItemGroup>
+
+  <Target Name="CopyProjectReferencesToPackage" DependsOnTargets="ResolveReferences">
+    <ItemGroup>
+      <_ProjectRefDlls Include="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.ReferenceSourceTarget)' == 'ProjectReference' and '%(ReferenceCopyLocalPaths.Extension)' == '.dll'" />
+      <BuildOutputInPackage Include="@(_ProjectRefDlls)" />
+      <BuildOutputInPackage Include="@(_ProjectRefDlls->'%(RootDir)%(Directory)%(Filename).xml')" Condition="Exists('%(_ProjectRefDlls.RootDir)%(_ProjectRefDlls.Directory)%(_ProjectRefDlls.Filename).xml')" />
+    </ItemGroup>
+  </Target>
+
+</Project>
