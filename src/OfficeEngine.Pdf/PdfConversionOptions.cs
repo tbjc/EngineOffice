@@ -28,6 +28,17 @@ public sealed class PdfConversionOptions
     /// </remarks>
     public string? PageRange { get; init; }
 
+    /// <summary>
+    /// The password required to open the produced PDF, or <see langword="null"/> to leave it without
+    /// encryption.
+    /// </summary>
+    /// <remarks>
+    /// The external engine encrypts the PDF. The password is passed to that engine as part of the
+    /// conversion request, so it can be visible to other processes on the same machine while the
+    /// conversion runs.
+    /// </remarks>
+    public string? PdfPassword { get; init; }
+
     /// <summary>Checks that the limits and the timeout are usable.</summary>
     /// <exception cref="ArgumentOutOfRangeException">A limit is not positive or the timeout is out of range.</exception>
     public void Validate()
@@ -51,5 +62,13 @@ public sealed class PdfConversionOptions
         }
 
         PdfPageRange.Normalize(PageRange);
+
+        if (PdfPassword is not null && PdfPassword.Length == 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(PdfPassword),
+                PdfPassword,
+                "The PDF password must not be empty. Use null to leave the PDF without encryption.");
+        }
     }
 }

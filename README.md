@@ -6,8 +6,9 @@ libros Excel (`.xlsx`), y para **convertirlos a PDF** con un motor externo detr�
 > **Estado: fases 0 a 6 completadas; la fase 7 (publicación) está pendiente.** La Fase 8
 > (ampliación funcional) está en curso: el 8.0 fija el marco legal y de procedencia, el 8.1
 > reordena hojas y exporta a CSV, el 8.2 copia hojas, el 8.3 copia tablas e imágenes, el 8.4 copia
-> comentarios, el 8.5 copia gráficos, el 8.6 permite exportar un rango de páginas a PDF y el 8.7
-> protege hojas; el bloque S de Excel se cierra con la escritura de valores de error. La Fase 2 cubre
+> comentarios, el 8.5 copia gráficos, el 8.6 permite exportar un rango de páginas a PDF, el 8.7
+> protege hojas y el 8.8 cifra el PDF generado; el bloque S de Excel se cierra con la escritura de
+> valores de error. La Fase 2 cubre
 > Word
 > (formato de carácter y de párrafo, tabulaciones, saltos, estilos —referencias y catálogo de solo
 > lectura—, listas numeradas y con viñetas, tablas —estructura, contenido, propiedades y combinación
@@ -554,6 +555,7 @@ docs-site/                 Sitio de documentación (Docusaurus): índice, Word, 
 - ADR de copiar hojas con gráficos: [docs/adr/0050-excel-worksheet-copy-charts.md](docs/adr/0050-excel-worksheet-copy-charts.md)
 - ADR del rango de páginas del PDF: [docs/adr/0051-pdf-page-range.md](docs/adr/0051-pdf-page-range.md)
 - ADR de protección de hoja y libro: [docs/adr/0052-excel-sheet-protection.md](docs/adr/0052-excel-sheet-protection.md)
+- ADR de contraseña del PDF generado: [docs/adr/0053-pdf-password.md](docs/adr/0053-pdf-password.md)
 - Matriz de fórmulas soportadas: [docs/formula-matrix.md](docs/formula-matrix.md)
 - Reglas de desarrollo: [`AGENT.md`](AGENT.md) · Especificación funcional: [`PROMPT.md`](PROMPT.md)
 

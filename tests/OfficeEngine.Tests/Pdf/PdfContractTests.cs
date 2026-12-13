@@ -67,6 +67,22 @@ public sealed class PdfContractTests
     }
 
     [Fact]
+    public void Options_WithAnEmptyPdfPassword_RejectIt()
+    {
+        PdfConversionOptions options = new() { PdfPassword = string.Empty };
+
+        Assert.Throws<ArgumentOutOfRangeException>(options.Validate);
+    }
+
+    [Fact]
+    public void Options_WithAPdfPassword_AcceptIt()
+    {
+        PdfConversionOptions options = new() { PdfPassword = "secret" };
+
+        options.Validate();
+    }
+
+    [Fact]
     public void Result_ExposesThePdfAndTheDiagnostics()
     {
         byte[] pdf = [1, 2, 3];

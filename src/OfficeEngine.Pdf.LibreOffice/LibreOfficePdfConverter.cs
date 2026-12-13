@@ -116,9 +116,22 @@ public sealed class LibreOfficePdfConverter : IPdfConverter, IDisposable
             string extension = format == PdfSourceFormat.WordDocument ? ".docx" : ".xlsx";
             string filter = format == PdfSourceFormat.WordDocument ? "pdf:writer_pdf_Export" : "pdf:calc_pdf_Export";
             string? pageRange = PdfPageRange.Normalize(options.PageRange);
-            if (pageRange is not null)
+            if (pageRange is not null || options.PdfPassword is not null)
             {
-                filter += ":{\"PageRange\":{\"type\":\"string\",\"value\":\"" + pageRange + "\"}}";
+                System.Collections.Generic.List<string> properties = new(3);
+                if (pageRange is not null)
+                {
+                    properties.Add("\"PageRange\":{\"type\":\"string\",\"value\":\"" + pageRange + "\"}");
+                }
+
+                if (options.PdfPassword is not null)
+                {
+                    string escaped = EscapeJsonString(options.PdfPassword);
+                    properties.Add("\"EncryptFile\":{\"type\":\"boolean\",\"value\":\"true\"}");
+                    properties.Add("\"DocumentOpenPassword\":{\"type\":\"string\",\"value\":\"" + escaped + "\"}");
+                }
+
+                filter += ":{" + string.Join(",", properties) + "}";
             }
 
             string sourcePath = Path.Combine(inputDirectory, "source" + extension);
@@ -227,5 +240,45 @@ public sealed class LibreOfficePdfConverter : IPdfConverter, IDisposable
         {
             // The temporary files stay; the conversion itself already succeeded or failed.
         }
+    }
+
+    private static string EscapeJsonString(string value)
+    {
+        System.Text.StringBuilder builder = new(value.Length + 4);
+        foreach (char character in value)
+        {
+            switch (character)
+            {
+                case '\\':
+                    builder.Append("\\\\");
+                    break;
+                case '"':
+                    builder.Append("\\\"");
+                    break;
+                case '\n':
+                    builder.Append("\\n");
+                    break;
+                case '\r':
+                    builder.Append("\\r");
+                    break;
+                case '\t':
+                    builder.Append("\\t");
+                    break;
+                default:
+                    if (char.IsControl(character))
+                    {
+                        builder.Append("\\u");
+                        builder.Append(((int)character).ToString("X4", System.Globalization.CultureInfo.InvariantCulture));
+                    }
+                    else
+                    {
+                        builder.Append(character);
+                    }
+
+                    break;
+            }
+        }
+
+        return builder.ToString();
     }
 }

@@ -19,6 +19,7 @@ La conversión a PDF la hace un **motor externo**, no la biblioteca. El contrato
 | `PdfConversionOptions.Timeout` | Cuánto puede tardar. |
 | `PdfConversionOptions.KeepTemporaryFiles` | Conserva los temporales, para diagnosticar. |
 | `PdfConversionOptions.PageRange` | Las páginas a exportar, por ejemplo `1-3, 5`; `null` exporta todas. |
+| `PdfConversionOptions.PdfPassword` | Contraseña para abrir el PDF generado; `null` deja el PDF sin cifrar. |
 | `PdfConversionResult.Pdf` | Los bytes del PDF. |
 | `PdfConversionResult.Diagnostics` | Lo que dijo el motor. |
 | `PdfConversionResult.Duration` | Cuánto tardó. |
@@ -51,6 +52,8 @@ File.WriteAllBytes("informe.pdf", result.Pdf);
   `1, 3-5`). Se valida antes de arrancar el motor; una página que no exista simplemente no aparece.
   Se pasa como dato de filtro, así que necesita un LibreOffice que lo acepte (probado con 26.8.1.1);
   una versión que lo ignore producirá el PDF completo.
+- `PdfPassword` cifra el PDF generado. La contraseña se pasa al motor externo durante la conversión,
+  así que puede ser visible para otros procesos de la misma máquina mientras dura la conversión.
 - El motor externo **no se distribuye** con la biblioteca: lo instala el usuario.
 - El PDF depende de la versión del motor, de las fuentes instaladas y de la configuración del
   sistema: **no hay equivalencia** con lo que imprimiría Microsoft Office.

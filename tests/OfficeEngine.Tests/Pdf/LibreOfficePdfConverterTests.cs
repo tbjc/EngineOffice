@@ -39,6 +39,20 @@ public sealed class LibreOfficePdfConverterTests
     }
 
     [LibreOfficeFact]
+    public void Convert_WithAPdfPassword_ProducesAnEncryptedPdf()
+    {
+        using LibreOfficePdfConverter converter = new();
+        PdfConversionOptions options = new() { PdfPassword = "secret" };
+        using MemoryStream source = new(CreateDocument("contenido confidencial"));
+
+        PdfConversionResult result = converter.Convert(source, PdfSourceFormat.WordDocument, options);
+
+        Assert.Equal("%PDF-", Encoding.ASCII.GetString(result.Pdf, 0, 5));
+        string text = Encoding.Latin1.GetString(result.Pdf);
+        Assert.Contains("/Encrypt", text);
+    }
+
+    [LibreOfficeFact]
     public void Convert_WordDocument_ProducesAPdf()
     {
         using LibreOfficePdfConverter converter = new();

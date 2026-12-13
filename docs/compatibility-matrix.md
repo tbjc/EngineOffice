@@ -270,7 +270,7 @@ Leyenda:
 | Aislamiento del motor (perfil, temporales, tiempo de espera, límites) | Probado | `...Convert_LeavesNoTemporaryDirectoryBehind`, `...Convert_WithATooShortTimeout_Fails`, `...Convert_WithAnInputLargerThanTheLimit_Throws` |
 | Motor ausente o versión anterior a la mínima | Probado | `...Convert_WithAMissingEngine_Fails`, `TheEngine_ReportsItsPathAndVersion` |
 | Equivalencia visual con Microsoft Office | Limitación conocida | El PDF depende de la versión de LibreOffice, de las fuentes y de la configuración del sistema (ADR 0038) |
-| Opciones del PDF (páginas, marcas de agua, cifrado, metadatos) | En progreso | El rango de páginas está probado: `LibreOfficePdfConverterTests.Convert_WithAPageRange_ProducesOnlyThosePages` y `PdfContractTests.Options_*PageRange*` (ADR 0051); marcas de agua, cifrado y metadatos siguen sin iniciar |
+| Opciones del PDF (páginas, marcas de agua, cifrado, metadatos) | En progreso | Rango de páginas probado (ADR 0051) y contraseña del PDF generado probada (`LibreOfficePdfConverterTests.Convert_WithAPdfPassword_ProducesAnEncryptedPdf`, ADR 0053); la contraseña pasa como argumento al motor externo. Marcas de agua y metadatos siguen sin iniciar |
 
 ## DOC/XLS heredados (OfficeEngine.Legacy)
 

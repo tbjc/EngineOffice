@@ -226,17 +226,18 @@ declara sin criterio de aceptación y sin el registro de procedencia del ADR 004
 | 8.5 | Excel: copiar hojas con gráficos | `Copy` duplica cada `ChartPart`, reapunta el ancla y reescribe las series que apuntan a la hoja de origen; un gráfico con libro embebido, datos externos o estilo se rechaza sin residuos | Hecho |
 | 8.6 | PDF: rango de páginas | `PdfConversionOptions.PageRange` acepta `1`, `2-3` y listas separadas por comas; el rango se valida antes de arrancar el motor y el PDF contiene solo esas páginas | Hecho |
 | 8.7 | Excel: protección de hoja y libro | `Worksheet.IsProtected/Protect/Unprotect` usa el verificador heredado de 16 bits; una contraseña incorrecta no modifica la hoja; la protección moderna se rechaza sin cambios; `Workbook.IsProtected` lee la protección de estructura/ventanas | Hecho |
+| 8.8 | PDF: contraseña del PDF generado | `PdfConversionOptions.PdfPassword` cifra el PDF producido por el motor externo; la contraseña se valida antes de arrancar y el PDF resultante contiene `/Encrypt` | Hecho |
 
 Resultados reales: `docs/adr/0044-clean-room-and-provenance.md`,
 `docs/adr/0045-excel-sheet-order-and-csv.md`, `docs/adr/0046-excel-worksheet-copy.md`,
 `docs/adr/0047-excel-worksheet-copy-tables-and-images.md`,
 `docs/adr/0048-excel-error-values.md`, `docs/adr/0049-excel-worksheet-copy-comments.md`,
 `docs/adr/0050-excel-worksheet-copy-charts.md`, `docs/adr/0051-pdf-page-range.md`,
-`docs/adr/0052-excel-sheet-protection.md` y `docs/risks-and-dependencies.md`.
+`docs/adr/0052-excel-sheet-protection.md`, `docs/adr/0053-pdf-password.md` y
+`docs/risks-and-dependencies.md`.
 
 ### Siguiente bloque
 
-Dentro de **M** quedan las demás opciones del PDF (marca de agua, cifrado y metadatos) y el cifrado
-de documentos (contraseña de apertura/cifrado OOXML). Cada una se detallará al abrir su alcance con
-su propio criterio de aceptación y su registro de procedencia; ninguna se da por hecha sin una prueba
-observable.
+Dentro de **M** quedan marcas de agua y metadatos del PDF, y el cifrado de documentos OOXML
+(contraseña de apertura). Cada una se detallará al abrir su alcance con su propio criterio de
+aceptación y su registro de procedencia; ninguna se da por hecha sin una prueba observable.
