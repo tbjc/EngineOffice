@@ -319,6 +319,11 @@ internal sealed class FormulaEvaluator
             return ParseIfError();
         }
 
+        if (string.Equals(canonical, "IFNA", StringComparison.OrdinalIgnoreCase))
+        {
+            return ParseIfNa();
+        }
+
         List<object?> arguments = [];
         if (Current.Kind != FormulaTokenKind.RightParenthesis)
         {
@@ -370,6 +375,24 @@ internal sealed class FormulaEvaluator
 
         object? value = EvaluateSub(firstStart, firstEnd);
         if (value is FormulaError)
+        {
+            value = EvaluateSub(secondStart, secondEnd);
+        }
+
+        _position = secondEnd + 1;
+        return value;
+    }
+
+    /// <summary>Reads <c>IFNA</c> without failing when the first argument is <c>#N/A</c>.</summary>
+    private object? ParseIfNa()
+    {
+        int firstStart = _position;
+        int firstEnd = FindArgumentEnd(firstStart);
+        int secondStart = firstEnd + 1;
+        int secondEnd = FindArgumentEnd(secondStart);
+
+        object? value = EvaluateSub(firstStart, firstEnd);
+        if (ReferenceEquals(value, FormulaError.NotAvailable))
         {
             value = EvaluateSub(secondStart, secondEnd);
         }

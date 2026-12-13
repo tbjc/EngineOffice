@@ -71,6 +71,7 @@ internal static class FormulaFunctions
             }),
             ["COUNT"] = new("COUNT", 1, int.MaxValue, (args, context) => (double)CountNumbers(args, context)),
             ["COUNTA"] = new("COUNTA", 1, int.MaxValue, (args, context) => (double)CountValues(args, context)),
+            ["COUNTBLANK"] = new("COUNTBLANK", 1, int.MaxValue, (args, context) => (double)CountBlanks(args, context)),
             ["AND"] = new("AND", 1, int.MaxValue, (args, context) => Booleans(args, context).All(value => value)),
             ["OR"] = new("OR", 1, int.MaxValue, (args, context) => Booleans(args, context).Any(value => value)),
             ["NOT"] = new("NOT", 1, 1, (args, _) => !FormulaValues.ToBoolean(args[0])),
@@ -130,12 +131,14 @@ internal static class FormulaFunctions
             ["ISNUMBER"] = new("ISNUMBER", 1, 1, (args, _) => args[0] is double),
             ["ISTEXT"] = new("ISTEXT", 1, 1, (args, _) => args[0] is string),
             ["ISERROR"] = new("ISERROR", 1, 1, (args, _) => args[0] is FormulaError, acceptsErrors: true),
+            ["ISERR"] = new("ISERR", 1, 1, (args, _) => args[0] is FormulaError error && !ReferenceEquals(error, FormulaError.NotAvailable), acceptsErrors: true),
+            ["ISNA"] = new("ISNA", 1, 1, (args, _) => ReferenceEquals(args[0], FormulaError.NotAvailable), acceptsErrors: true),
         };
 
     /// <summary>Gets the names of the functions this engine understands, in a stable order.</summary>
     internal static IReadOnlyList<string> Names { get; } =
         [.. Functions.Keys
-            .Concat(["IF", "IFERROR"])
+            .Concat(["IF", "IFERROR", "IFNA"])
             .Concat(FormulaNames.SpanishAliases)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(name => name, StringComparer.Ordinal)];
@@ -295,6 +298,33 @@ internal static class FormulaFunctions
             }
 
             if (argument is not null)
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    private static int CountBlanks(object?[] arguments, IFormulaContext context)
+    {
+        int count = 0;
+        foreach (object? argument in arguments)
+        {
+            if (argument is FormulaRange range)
+            {
+                foreach (object? value in FormulaRanges.Values(range, context))
+                {
+                    if (value is null || (value is string text && text.Length == 0))
+                    {
+                        count++;
+                    }
+                }
+
+                continue;
+            }
+
+            if (argument is null || (argument is string textValue && textValue.Length == 0))
             {
                 count++;
             }

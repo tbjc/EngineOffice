@@ -18,11 +18,13 @@ internal static class FormulaNames
             ["PROMEDIO"] = "AVERAGE",
             ["CONTAR"] = "COUNT",
             ["CONTARA"] = "COUNTA",
+            ["CONTAR.BLANCO"] = "COUNTBLANK",
             ["Y"] = "AND",
             ["O"] = "OR",
             ["NO"] = "NOT",
             ["SI"] = "IF",
             ["SI.ERROR"] = "IFERROR",
+            ["SI.ND"] = "IFNA",
             ["ENTERO"] = "INT",
             ["RAIZ"] = "SQRT",
             ["REDONDEAR"] = "ROUND",
@@ -42,6 +44,8 @@ internal static class FormulaNames
             ["ESNUMERO"] = "ISNUMBER",
             ["ESTEXTO"] = "ISTEXT",
             ["ESERROR"] = "ISERROR",
+            ["ESERR"] = "ISERR",
+            ["ESNOD"] = "ISNA",
         };
 
     /// <summary>Gets the canonical name of a function, or the name itself when it has no alias.</summary>

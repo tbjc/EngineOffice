@@ -1,4 +1,4 @@
----
+﻿---
 id: matriz-de-formulas
 title: Matriz de fórmulas
 sidebar_label: Matriz de fórmulas
@@ -9,7 +9,7 @@ sidebar_label: Matriz de fórmulas
 Publicada con el incremento 6.2 (ADR 0043). Es el contrato exacto de lo que el motor
 `OfficeEngine.Formulas` calcula: lo que no está aquí, **no** se calcula.
 
-Son **32 funciones**, con **61 nombres**: el nombre en inglés y, cuando existe, el de Excel en
+Son **36 funciones**, con **69 nombres**: el nombre en inglés y, cuando existe, el de Excel en
 español.
 
 ## Los nombres en español
@@ -49,11 +49,13 @@ evalúa. El texto de los literales no se toca.
 | `MIN` / `MAX` | 1..n | El menor o el mayor número. Sin números, `0`. |
 | `CONTAR` / `COUNT` | 1..n | Cuenta los números. |
 | `CONTARA` / `COUNTA` | 1..n | Cuenta las celdas no vacías. |
+| `CONTAR.BLANCO` / `COUNTBLANK` | 1..n | Cuenta las celdas vacías o con texto vacío. |
 | `Y` / `AND` | 1..n | Verdadero si todos los argumentos lo son. |
 | `O` / `OR` | 1..n | Verdadero si alguno lo es. |
 | `NO` / `NOT` | 1 | Invierte un booleano. |
 | `SI` / `IF` | 2..3 | Devuelve la segunda o la tercera rama. **Solo se evalúa la rama elegida.** |
 | `SI.ERROR` / `IFERROR` | 2 | Devuelve el segundo valor si el primero es un error. |
+| `SI.ND` / `IFNA` | 2 | Devuelve el segundo valor si el primero es `#N/A`. |
 | `ABS` | 1 | Valor absoluto. |
 | `ENTERO` / `INT` | 1 | Parte entera. |
 | `RAIZ` / `SQRT` | 1 | Raíz cuadrada. Negativo → `#NUM!`. |
@@ -74,6 +76,8 @@ evalúa. El texto de los literales no se toca.
 | `ESNUMERO` / `ISNUMBER` | 1 | Verdadero si el valor es un número. |
 | `ESTEXTO` / `ISTEXT` | 1 | Verdadero si el valor es un texto. |
 | `ESERROR` / `ISERROR` | 1 | Verdadero si el valor es un error. |
+| `ESERR` / `ISERR` | 1 | Verdadero si el valor es un error distinto de `#N/A`. |
+| `ESNOD` / `ISNA` | 1 | Verdadero si el valor es `#N/A`. |
 
 Los nombres se aceptan en inglés y en español, sin distinguir mayúsculas y minúsculas.
 

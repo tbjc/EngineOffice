@@ -1,5 +1,6 @@
 using OfficeEngine;
 using OfficeEngine.Excel;
+using OfficeEngine.Formulas;
 using OfficeEngine.Tests.Support;
 
 namespace OfficeEngine.Tests.Excel;
@@ -254,5 +255,26 @@ public sealed class ExcelFormulaTests
 
         Assert.Throws<ObjectDisposedException>(() => _ = cell.Formula);
         Assert.Throws<ObjectDisposedException>(() => cell.Formula = "=A1");
+    }
+
+    [Fact]
+    public void EvaluateFormula_SupportsCountBlankIsErrIsNaAndIfNa()
+    {
+        using ExcelWorkbook workbook = ExcelWorkbook.Create();
+        Worksheet sheet = workbook.Worksheets[0];
+        sheet["A1"].Value = null;
+        sheet["A2"].Value = string.Empty;
+        sheet["A3"].Value = 5d;
+        sheet["A4"].Value = FormulaError.NotAvailable;
+        sheet["A5"].Value = FormulaError.DivideByZero;
+
+        Assert.Equal(2d, workbook.EvaluateFormula("=COUNTBLANK(A1:A3)"));
+        Assert.Equal(true, workbook.EvaluateFormula("=ISERR(A5)"));
+        Assert.Equal(false, workbook.EvaluateFormula("=ISERR(A4)"));
+        Assert.Equal(true, workbook.EvaluateFormula("=ISNA(A4)"));
+        Assert.Equal(false, workbook.EvaluateFormula("=ISNA(A5)"));
+        Assert.Equal("fallback", workbook.EvaluateFormula("=IFNA(A4,\"fallback\")"));
+        Assert.Equal(5d, workbook.EvaluateFormula("=IFNA(A3,\"fallback\")"));
+        Assert.Equal(OfficeEngine.Formulas.FormulaError.DivideByZero, workbook.EvaluateFormula("=IFNA(A5,\"fallback\")"));
     }
 }
