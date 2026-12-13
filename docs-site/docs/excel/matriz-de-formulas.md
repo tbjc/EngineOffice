@@ -9,7 +9,7 @@ sidebar_label: Matriz de fórmulas
 Publicada con el incremento 6.2 (ADR 0043). Es el contrato exacto de lo que el motor
 `OfficeEngine.Formulas` calcula: lo que no está aquí, **no** se calcula.
 
-Son **57 funciones**, con **109 nombres**: el nombre en inglés y, cuando existe, el de Excel en
+Son **63 funciones**, con **121 nombres**: el nombre en inglés y, cuando existe, el de Excel en
 español.
 
 ## Los nombres en español
@@ -62,6 +62,12 @@ evalúa. El texto de los literales no se toca.
 | `INDICE` / `INDEX` | 2..3 | Valor en fila/columna dentro de un rango. |
 | `BUSCARV` / `VLOOKUP` | 3..4 | Busca en la primera columna y devuelve otra columna. |
 | `BUSCARH` / `HLOOKUP` | 3..4 | Busca en la primera fila y devuelve otra fila. |
+| `FILA` / `ROW` | 1 | Fila de una referencia (o primera fila del rango). |
+| `COLUMNA` / `COLUMN` | 1 | Columna de una referencia (o primera columna del rango). |
+| `FILAS` / `ROWS` | 1 | Número de filas de un rango. |
+| `COLUMNAS` / `COLUMNS` | 1 | Número de columnas de un rango. |
+| `K.ESIMO.MAYOR` / `LARGE` | 2 | K-ésimo valor más grande. |
+| `K.ESIMO.MENOR` / `SMALL` | 2 | K-ésimo valor más pequeño. |
 | `Y` / `AND` | 1..n | Verdadero si todos los argumentos lo son. |
 | `O` / `OR` | 1..n | Verdadero si alguno lo es. |
 | `NO` / `NOT` | 1 | Invierte un booleano. |

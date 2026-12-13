@@ -387,6 +387,25 @@ public sealed class ExcelFormulaTests
     }
 
     [Fact]
+    public void EvaluateFormula_SupportsRowColumnRowsColumnsLargeSmall()
+    {
+        using ExcelWorkbook workbook = ExcelWorkbook.Create();
+        Worksheet sheet = workbook.Worksheets[0];
+        sheet["A1"].Value = 10d;
+        sheet["A2"].Value = 30d;
+        sheet["A3"].Value = 20d;
+        sheet["B1"].Value = 5d;
+
+        Assert.Equal(2d, workbook.EvaluateFormula("=ROW(A2)"));
+        Assert.Equal(2d, workbook.EvaluateFormula("=COLUMN(B1)"));
+        Assert.Equal(3d, workbook.EvaluateFormula("=ROWS(A1:A3)"));
+        Assert.Equal(2d, workbook.EvaluateFormula("=COLUMNS(A1:B1)"));
+        Assert.Equal(30d, workbook.EvaluateFormula("=LARGE(A1:A3,1)"));
+        Assert.Equal(20d, workbook.EvaluateFormula("=LARGE(A1:A3,2)"));
+        Assert.Equal(10d, workbook.EvaluateFormula("=SMALL(A1:A3,1)"));
+    }
+
+    [Fact]
     public void EvaluateFormula_SupportsReptExactAndSubstitute()
     {
         using ExcelWorkbook workbook = ExcelWorkbook.Create();

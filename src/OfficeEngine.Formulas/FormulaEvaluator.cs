@@ -324,6 +324,12 @@ internal sealed class FormulaEvaluator
             return ParseIfNa();
         }
 
+        if (string.Equals(canonical, "ROW", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(canonical, "COLUMN", StringComparison.OrdinalIgnoreCase))
+        {
+            return ParseRowColumn(canonical);
+        }
+
         List<object?> arguments = [];
         if (Current.Kind != FormulaTokenKind.RightParenthesis)
         {
@@ -342,6 +348,53 @@ internal sealed class FormulaEvaluator
 
         Expect(FormulaTokenKind.RightParenthesis, ")");
         return FormulaFunctions.Invoke(canonical, arguments.ToArray(), _context);
+    }
+
+    /// <summary>Reads ROW/COLUMN keeping the reference as a range (a single cell becomes 1x1).</summary>
+    private object? ParseRowColumn(string name)
+    {
+        if (Current.Kind == FormulaTokenKind.RightParenthesis)
+        {
+            throw new FormulaErrorException(FormulaError.Value);
+        }
+
+        string? sheetName = null;
+        if (Current.Kind == FormulaTokenKind.Identifier && Peek(1).Kind == FormulaTokenKind.Bang)
+        {
+            sheetName = Current.Text;
+            Advance();
+            Advance();
+        }
+
+        FormulaToken token = Current;
+        if (token.Kind != FormulaTokenKind.Identifier || !TryParseCellReference(token.Text, out int row, out int column))
+        {
+            throw new FormulaErrorException(FormulaError.Value);
+        }
+
+        Advance();
+        int lastRow = row;
+        int lastColumn = column;
+        if (Current.Kind == FormulaTokenKind.Colon)
+        {
+            Advance();
+            FormulaToken second = Current;
+            if (second.Kind != FormulaTokenKind.Identifier || !TryParseCellReference(second.Text, out lastRow, out lastColumn))
+            {
+                throw new FormulaErrorException(FormulaError.Value);
+            }
+
+            Advance();
+        }
+
+        Expect(FormulaTokenKind.RightParenthesis, ")");
+        FormulaRange range = new(
+            sheetName,
+            Math.Min(row, lastRow),
+            Math.Min(column, lastColumn),
+            Math.Max(row, lastRow),
+            Math.Max(column, lastColumn));
+        return FormulaFunctions.Invoke(name, [range], _context);
     }
 
     /// <summary>Reads <c>IF</c> without evaluating the branch that is not taken.</summary>

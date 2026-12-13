@@ -84,6 +84,12 @@ internal static class FormulaFunctions
             ["INDEX"] = new("INDEX", 2, 3, (args, context) => IndexLookup(args, context)),
             ["VLOOKUP"] = new("VLOOKUP", 3, 4, (args, context) => LookupInTable(args, context, vertical: true)),
             ["HLOOKUP"] = new("HLOOKUP", 3, 4, (args, context) => LookupInTable(args, context, vertical: false)),
+            ["ROW"] = new("ROW", 1, 1, (args, _) => args[0] is FormulaRange r ? (double)r.FirstRow : throw new FormulaErrorException(FormulaError.Value)),
+            ["COLUMN"] = new("COLUMN", 1, 1, (args, _) => args[0] is FormulaRange r ? (double)r.FirstColumn : throw new FormulaErrorException(FormulaError.Value)),
+            ["ROWS"] = new("ROWS", 1, 1, (args, _) => args[0] is FormulaRange r ? (double)(r.LastRow - r.FirstRow + 1) : throw new FormulaErrorException(FormulaError.Value)),
+            ["COLUMNS"] = new("COLUMNS", 1, 1, (args, _) => args[0] is FormulaRange r ? (double)(r.LastColumn - r.FirstColumn + 1) : throw new FormulaErrorException(FormulaError.Value)),
+            ["LARGE"] = new("LARGE", 2, 2, (args, context) => LargeSmall(args, context, largest: true)),
+            ["SMALL"] = new("SMALL", 2, 2, (args, context) => LargeSmall(args, context, largest: false)),
             ["AND"] = new("AND", 1, int.MaxValue, (args, context) => Booleans(args, context).All(value => value)),
             ["OR"] = new("OR", 1, int.MaxValue, (args, context) => Booleans(args, context).Any(value => value)),
             ["NOT"] = new("NOT", 1, 1, (args, _) => !FormulaValues.ToBoolean(args[0])),
@@ -779,6 +785,19 @@ internal static class FormulaFunctions
         }
 
         return found ? result : 0d;
+    }
+
+    private static double LargeSmall(object?[] arguments, IFormulaContext context, bool largest)
+    {
+        List<double> numbers = Numbers([arguments[0]], context);
+        int k = (int)FormulaValues.ToNumber(arguments[1]);
+        if (k < 1 || k > numbers.Count)
+        {
+            throw new FormulaErrorException(FormulaError.Number);
+        }
+
+        numbers.Sort();
+        return largest ? numbers[numbers.Count - k] : numbers[k - 1];
     }
 
     private static double MatchLookup(object?[] arguments, IFormulaContext context)
