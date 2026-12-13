@@ -83,6 +83,14 @@ public sealed class PdfContractTests
     }
 
     [Fact]
+    public void Options_WithAnInvalidPdfVersion_RejectIt()
+    {
+        PdfConversionOptions options = new() { Version = (PdfVersion)99 };
+
+        Assert.Throws<ArgumentOutOfRangeException>(options.Validate);
+    }
+
+    [Fact]
     public void Result_ExposesThePdfAndTheDiagnostics()
     {
         byte[] pdf = [1, 2, 3];

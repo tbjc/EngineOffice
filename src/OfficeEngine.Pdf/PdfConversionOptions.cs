@@ -39,6 +39,9 @@ public sealed class PdfConversionOptions
     /// </remarks>
     public string? PdfPassword { get; init; }
 
+    /// <summary>The PDF variant to produce. The default leaves the choice to the engine.</summary>
+    public PdfVersion Version { get; init; } = PdfVersion.Default;
+
     /// <summary>Checks that the limits and the timeout are usable.</summary>
     /// <exception cref="ArgumentOutOfRangeException">A limit is not positive or the timeout is out of range.</exception>
     public void Validate()
@@ -69,6 +72,14 @@ public sealed class PdfConversionOptions
                 nameof(PdfPassword),
                 PdfPassword,
                 "The PDF password must not be empty. Use null to leave the PDF without encryption.");
+        }
+
+        if (!Enum.IsDefined(Version))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(Version),
+                Version,
+                "The PDF version is not defined.");
         }
     }
 }

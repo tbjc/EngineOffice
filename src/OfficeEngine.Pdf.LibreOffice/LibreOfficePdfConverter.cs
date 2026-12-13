@@ -116,9 +116,9 @@ public sealed class LibreOfficePdfConverter : IPdfConverter, IDisposable
             string extension = format == PdfSourceFormat.WordDocument ? ".docx" : ".xlsx";
             string filter = format == PdfSourceFormat.WordDocument ? "pdf:writer_pdf_Export" : "pdf:calc_pdf_Export";
             string? pageRange = PdfPageRange.Normalize(options.PageRange);
-            if (pageRange is not null || options.PdfPassword is not null)
+            if (pageRange is not null || options.PdfPassword is not null || options.Version != PdfVersion.Default)
             {
-                System.Collections.Generic.List<string> properties = new(3);
+                System.Collections.Generic.List<string> properties = new(4);
                 if (pageRange is not null)
                 {
                     properties.Add("\"PageRange\":{\"type\":\"string\",\"value\":\"" + pageRange + "\"}");
@@ -129,6 +129,11 @@ public sealed class LibreOfficePdfConverter : IPdfConverter, IDisposable
                     string escaped = EscapeJsonString(options.PdfPassword);
                     properties.Add("\"EncryptFile\":{\"type\":\"boolean\",\"value\":\"true\"}");
                     properties.Add("\"DocumentOpenPassword\":{\"type\":\"string\",\"value\":\"" + escaped + "\"}");
+                }
+
+                if (options.Version != PdfVersion.Default)
+                {
+                    properties.Add("\"SelectPdfVersion\":{\"type\":\"long\",\"value\":\"" + ((int)options.Version).ToString(System.Globalization.CultureInfo.InvariantCulture) + "\"}");
                 }
 
                 filter += ":{" + string.Join(",", properties) + "}";

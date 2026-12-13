@@ -20,6 +20,7 @@ La conversión a PDF la hace un **motor externo**, no la biblioteca. El contrato
 | `PdfConversionOptions.KeepTemporaryFiles` | Conserva los temporales, para diagnosticar. |
 | `PdfConversionOptions.PageRange` | Las páginas a exportar, por ejemplo `1-3, 5`; `null` exporta todas. |
 | `PdfConversionOptions.PdfPassword` | Contraseña para abrir el PDF generado; `null` deja el PDF sin cifrar. |
+| `PdfConversionOptions.Version` | Variante del PDF (`Default`, `PdfA1b`, `PdfA2b`, `PdfA3b`). |
 | `PdfConversionResult.Pdf` | Los bytes del PDF. |
 | `PdfConversionResult.Diagnostics` | Lo que dijo el motor. |
 | `PdfConversionResult.Duration` | Cuánto tardó. |
@@ -54,6 +55,8 @@ File.WriteAllBytes("informe.pdf", result.Pdf);
   una versión que lo ignore producirá el PDF completo.
 - `PdfPassword` cifra el PDF generado. La contraseña se pasa al motor externo durante la conversión,
   así que puede ser visible para otros procesos de la misma máquina mientras dura la conversión.
+- `Version` pide una variante PDF/A al motor. La prueba comprueba el marcador `pdfaid` del PDF
+  producido; no certifica conformidad PDF/A completa.
 - El motor externo **no se distribuye** con la biblioteca: lo instala el usuario.
 - El PDF depende de la versión del motor, de las fuentes instaladas y de la configuración del
   sistema: **no hay equivalencia** con lo que imprimiría Microsoft Office.

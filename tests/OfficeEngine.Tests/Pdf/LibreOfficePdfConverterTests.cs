@@ -53,6 +53,20 @@ public sealed class LibreOfficePdfConverterTests
     }
 
     [LibreOfficeFact]
+    public void Convert_WithPdfA1b_ProducesAPdfWithPdfAMarker()
+    {
+        using LibreOfficePdfConverter converter = new();
+        PdfConversionOptions options = new() { Version = PdfVersion.PdfA1b };
+        using MemoryStream source = new(CreateDocument("contenido"));
+
+        PdfConversionResult result = converter.Convert(source, PdfSourceFormat.WordDocument, options);
+
+        Assert.Equal("%PDF-", Encoding.ASCII.GetString(result.Pdf, 0, 5));
+        Assert.Contains("pdfaid", ReadPdfText(result.Pdf));
+        Assert.Contains("<pdfaid:part>1</pdfaid:part>", ReadPdfText(result.Pdf));
+    }
+
+    [LibreOfficeFact]
     public void Convert_WordDocument_ProducesAPdf()
     {
         using LibreOfficePdfConverter converter = new();
@@ -273,6 +287,111 @@ public sealed class LibreOfficePdfConverterTests
     {
         string text = Encoding.Latin1.GetString(pdf);
         return Regex.Matches(text, @"/Type\s*/Page[^s]").Count;
+    }
+
+    private static string ReadPdfText(byte[] pdf)
+    {
+        // PDF metadata can be stored in compressed streams; scan and decompress Flate streams.
+        System.Text.StringBuilder text = new();
+        text.Append(Encoding.Latin1.GetString(pdf));
+        byte[] marker = Encoding.ASCII.GetBytes("stream");
+        byte[] end = Encoding.ASCII.GetBytes("endstream");
+        for (int i = 0; i < pdf.Length - marker.Length; i++)
+        {
+            if (!StartsAt(pdf, i, marker))
+            {
+                continue;
+            }
+
+            int start = i + marker.Length;
+            if (start < pdf.Length && pdf[start] == '\r')
+            {
+                start++;
+            }
+
+            if (start < pdf.Length && pdf[start] == '\n')
+            {
+                start++;
+            }
+
+            int finish = IndexOf(pdf, end, start);
+            if (finish < 0)
+            {
+                continue;
+            }
+
+            string decompressed = TryInflate(pdf, start, finish - start);
+            if (decompressed.Length > 0)
+            {
+                text.Append('\n');
+                text.Append(decompressed);
+            }
+        }
+
+        return text.ToString();
+    }
+
+    private static bool StartsAt(byte[] data, int index, byte[] value)
+    {
+        if (index + value.Length > data.Length)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < value.Length; i++)
+        {
+            if (data[index + i] != value[i])
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static int IndexOf(byte[] data, byte[] value, int start)
+    {
+        for (int i = start; i <= data.Length - value.Length; i++)
+        {
+            if (StartsAt(data, i, value))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private static string TryInflate(byte[] data, int start, int length)
+    {
+        if (length <= 0)
+        {
+            return string.Empty;
+        }
+
+        try
+        {
+            using MemoryStream input = new(data, start, length, writable: false);
+            using System.IO.Compression.ZLibStream zlib = new(input, System.IO.Compression.CompressionMode.Decompress);
+            using MemoryStream output = new();
+            zlib.CopyTo(output);
+            return Encoding.Latin1.GetString(output.ToArray());
+        }
+        catch
+        {
+            try
+            {
+                using MemoryStream input = new(data, start, length, writable: false);
+                using System.IO.Compression.DeflateStream deflate = new(input, System.IO.Compression.CompressionMode.Decompress);
+                using MemoryStream output = new();
+                deflate.CopyTo(output);
+                return Encoding.Latin1.GetString(output.ToArray());
+            }
+            catch
+            {
+                return string.Empty;
+            }
+        }
     }
 
     private static int CountConversionDirectories(string root)
