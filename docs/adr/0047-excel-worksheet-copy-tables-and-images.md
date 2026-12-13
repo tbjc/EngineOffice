@@ -78,5 +78,5 @@ de alcance.
   original sin cambios y round-trip.
 - `ExcelWorksheetCopyTests.Copy_CopiesImagesAndTheirBytes`: dos partes de dibujo, dos imágenes con los
   mismos bytes, ambas hojas legibles y paquete válido.
-- `ExcelWorksheetCopyTests.Copy_RejectsASheetWithAChartAndLeavesTheWorkbookUnchanged` y
-  `...Copy_RejectsASheetWithCommentsAndLeavesTheWorkbookUnchanged`: rechazo sin residuos.
+- `ExcelWorksheetCopyTests.Copy_RejectsASheetWithAChartAndLeavesTheWorkbookUnchanged`: rechazo sin
+  residuos de un dibujo con gráfico.

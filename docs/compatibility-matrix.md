@@ -192,7 +192,7 @@ Leyenda:
 | Hojas: eliminar | Probado | `Worksheets_Remove_DeletesSheetButNotTheLastOne` |
 | Hojas: renombrar | Probado | `Worksheets_Rename_ValidatesUniquenessButAllowsCaseChange` |
 | Hojas: reordenar | Probado | `ExcelWorkbookTests.Worksheets_Move_ChangesTheTabOrderAndSurvivesTheRoundTrip`, `...Move_KeepsLocalNamesWithTheirSheet`, `...Move_KeepsTheActiveTabOnTheSameSheet` |
-| Hojas: copiar | En progreso | `ExcelWorksheetCopyTests.Copy_*` cubre celdas, fórmulas, estilos, diseño, paneles, hipervínculos, nombres locales, tablas e imágenes; una hoja con gráficos, comentarios, controles, imagen de fondo o imágenes vinculadas se rechaza con `InvalidOperationException` |
+| Hojas: copiar | Probado | `ExcelWorksheetCopyTests.Copy_*` cubre celdas, fórmulas, estilos, diseño, paneles, hipervínculos, nombres locales, tablas, imágenes y comentarios con su VML; una hoja con gráficos, controles, imagen de fondo, imágenes vinculadas o un VML con relaciones se rechaza con `InvalidOperationException` |
 | Validación de nombres de hoja | Probado | `Worksheets_Add_RejectsDuplicateAndInvalidNames` |
 | Celdas por dirección A1 | Probado | `ExcelWorkbookTests` (varios) |
 | Celdas por índice de fila/columna (1-based) | Probado | `ExcelCellIndexTests.CellIndexer_*`, `...CellHandle_ReportsTheRowAndColumnOfItsReference`, `ExcelInteropTests.ProducedPackage_WithCellWrittenByIndex_IsValidAndReadableByTheSdk` |

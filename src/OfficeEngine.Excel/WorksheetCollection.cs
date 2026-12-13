@@ -162,13 +162,14 @@ public sealed class WorksheetCollection : IReadOnlyList<Worksheet>
     /// layout, frozen panes, merged cells, filters, validations, print settings, internal hyperlinks
     /// and external hyperlinks of the source. Structured tables are duplicated with new names and
     /// their structured references in the copy are rewritten; drawings made of images are duplicated.
-    /// Local defined names are copied and scoped to the copy; a leading reference to the source sheet
-    /// is rewritten to the new name.
+    /// Comments are duplicated with their authors and their own legacy drawing. Local defined names
+    /// are copied and scoped to the copy; a leading reference to the source sheet is rewritten to the
+    /// new name.
     /// </para>
     /// <para>
-    /// A worksheet that has related parts this version does not duplicate (charts, comments,
-    /// controls, a background picture or a drawing with linked images) cannot be copied. The copy is
-    /// always visible and is not selected: the active tab does not change.
+    /// A worksheet that has related parts this version does not duplicate (charts, controls, a
+    /// background picture, a drawing with linked images, or comments with related parts) cannot be
+    /// copied. The copy is always visible and is not selected: the active tab does not change.
     /// </para>
     /// </remarks>
     /// <exception cref="ArgumentException">
@@ -208,6 +209,11 @@ public sealed class WorksheetCollection : IReadOnlyList<Worksheet>
             targetPart.Worksheet = clone;
             CopyHyperlinkRelationships(sourcePart, targetPart, clone, sourceLabel);
             CopyDrawing(sourcePart, targetPart, clone, sourceLabel);
+            if (sourcePart.WorksheetCommentsPart is not null)
+            {
+                CopyComments(sourcePart, targetPart, clone, sourceLabel);
+            }
+
             tableRenames = CopyTables(sourcePart, targetPart, clone, sourceLabel);
             RewriteStructuredReferences(clone, tableRenames);
         }
@@ -302,11 +308,25 @@ public sealed class WorksheetCollection : IReadOnlyList<Worksheet>
                 case DrawingsPart drawing:
                     EnsureDrawingCopyable(drawing, sheetName);
                     break;
+                case WorksheetCommentsPart comments:
+                    EnsureCommentsCopyable(comments, sheetName);
+                    break;
+                case VmlDrawingPart drawing:
+                    EnsureVmlDrawingCopyable(drawing, sheetName);
+                    break;
                 default:
                     throw new InvalidOperationException(
                         $"Worksheet '{sheetName}' cannot be copied because it has related parts that this " +
-                        "version does not duplicate (charts, comments, controls or a background picture).");
+                        "version does not duplicate (charts, controls or a background picture).");
             }
+        }
+
+        bool hasComments = part.WorksheetCommentsPart is not null;
+        if (hasComments != (part.VmlDrawingParts.Count() == 1))
+        {
+            throw new InvalidOperationException(
+                $"Worksheet '{sheetName}' cannot be copied because its comments part and its legacy " +
+                "drawing are not the pair this version duplicates.");
         }
 
         foreach (ExternalRelationship relationship in part.ExternalRelationships)
@@ -371,6 +391,65 @@ public sealed class WorksheetCollection : IReadOnlyList<Worksheet>
                     "cannot duplicate.");
             }
         }
+    }
+
+    private static void EnsureCommentsCopyable(WorksheetCommentsPart comments, string sheetName)
+    {
+        if (comments.Comments is null)
+        {
+            throw new InvalidOfficeFileException(
+                $"Worksheet '{sheetName}' has a comments part without readable comments.");
+        }
+
+        if (comments.Parts.Any() || comments.ExternalRelationships.Any())
+        {
+            throw new InvalidOperationException(
+                $"Worksheet '{sheetName}' cannot be copied because its comments have related parts that " +
+                "this version does not duplicate.");
+        }
+    }
+
+    private static void EnsureVmlDrawingCopyable(VmlDrawingPart drawing, string sheetName)
+    {
+        if (drawing.Parts.Any() || drawing.ExternalRelationships.Any())
+        {
+            throw new InvalidOperationException(
+                $"Worksheet '{sheetName}' cannot be copied because its legacy drawing has related parts " +
+                "that this version does not duplicate.");
+        }
+    }
+
+    private static void CopyComments(
+        WorksheetPart source,
+        WorksheetPart target,
+        S.Worksheet clonedWorksheet,
+        string sheetName)
+    {
+        WorksheetCommentsPart sourceComments = source.WorksheetCommentsPart
+            ?? throw new InvalidOfficeFileException(
+                $"Worksheet '{sheetName}' has a legacy drawing without a comments part.");
+        if (sourceComments.Comments is null)
+        {
+            throw new InvalidOfficeFileException(
+                $"Worksheet '{sheetName}' has a comments part without readable comments.");
+        }
+
+        VmlDrawingPart sourceDrawing = source.VmlDrawingParts.Single();
+        S.LegacyDrawing reference = clonedWorksheet.GetFirstChild<S.LegacyDrawing>()
+            ?? throw new InvalidOfficeFileException(
+                $"Worksheet '{sheetName}' has comments but its worksheet does not reference the legacy drawing.");
+
+        WorksheetCommentsPart targetComments = target.AddNewPart<WorksheetCommentsPart>();
+        targetComments.Comments = (S.Comments)sourceComments.Comments.CloneNode(deep: true);
+
+        VmlDrawingPart targetDrawing = target.AddNewPart<VmlDrawingPart>();
+        using (Stream input = sourceDrawing.GetStream(FileMode.Open, FileAccess.Read))
+        using (Stream output = targetDrawing.GetStream(FileMode.Create, FileAccess.Write))
+        {
+            input.CopyTo(output);
+        }
+
+        reference.Id = target.GetIdOfPart(targetDrawing);
     }
 
     private static void CopyDrawing(

@@ -1,5 +1,7 @@
+using DocumentFormat.OpenXml.Packaging;
 using OfficeEngine.Excel;
 using OfficeEngine.Tests.Support;
+using S = DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeEngine.Tests.Excel;
 
@@ -209,15 +211,77 @@ public sealed class ExcelWorksheetCopyTests
     }
 
     [Fact]
-    public void Copy_RejectsASheetWithCommentsAndLeavesTheWorkbookUnchanged()
+    public void Copy_DuplicatesCommentsWithTheirAuthorsAndLegacyDrawing()
     {
-        using ExcelWorkbook workbook = ExcelWorkbook.Create();
-        workbook.Worksheets[0].AddComment("A1", "Revisar");
+        byte[] bytes;
+        using (ExcelWorkbook workbook = ExcelWorkbook.Create())
+        {
+            Worksheet source = workbook.Worksheets[0];
+            source.Name = "Datos";
+            source["A1"].Value = 1;
+            source.AddComment("B2", "Revisar el total", "Ana");
+            source.AddComment("C3", "Segunda nota", "Luis");
 
-        Assert.Throws<InvalidOperationException>(() => workbook.Worksheets.Copy("Sheet1", "Copia"));
+            Worksheet copy = workbook.Worksheets.Copy("Datos", "Copia");
 
-        Assert.Single(workbook.Worksheets);
-        Assert.Empty(OoxmlValidation.ValidateXlsx(SaveBytes.ToBytes(workbook)));
+            Assert.Equal(2, copy.Comments.Count);
+            Assert.Contains(
+                copy.Comments,
+                comment => comment.Reference == "B2"
+                    && comment.Text == "Revisar el total"
+                    && comment.Author == "Ana");
+            Assert.Contains(
+                copy.Comments,
+                comment => comment.Reference == "C3"
+                    && comment.Text == "Segunda nota"
+                    && comment.Author == "Luis");
+
+            copy.AddComment("D4", "Solo en la copia", "Ana");
+            Assert.Equal(2, source.Comments.Count);
+            Assert.Equal(3, copy.Comments.Count);
+
+            bytes = SaveBytes.ToBytes(workbook);
+        }
+
+        Assert.Empty(OoxmlValidation.ValidateXlsx(bytes));
+
+        IReadOnlyList<(string Reference, string Text, string Author)> sourceComments =
+            OoxmlValidation.ReadXlsxComments(bytes, "Datos");
+        IReadOnlyList<(string Reference, string Text, string Author)> copyComments =
+            OoxmlValidation.ReadXlsxComments(bytes, "Copia");
+        Assert.Equal(2, sourceComments.Count);
+        Assert.Equal(3, copyComments.Count);
+        Assert.Contains(copyComments, comment => comment.Reference == "D4" && comment.Author == "Ana");
+
+        (string? sourceId, string? sourceUri) = LegacyDrawing(bytes, "Datos");
+        (string? copyId, string? copyUri) = LegacyDrawing(bytes, "Copia");
+        Assert.NotNull(sourceId);
+        Assert.NotNull(copyId);
+        Assert.NotEqual(sourceUri, copyUri);
+
+        using ExcelWorkbook reopened = ExcelWorkbook.Open(TestPackage.ToStream(bytes));
+        Assert.Equal(2, reopened.Worksheets["Datos"].Comments.Count);
+        Assert.Equal(3, reopened.Worksheets["Copia"].Comments.Count);
+        Assert.Equal("Revisar el total", reopened.Worksheets["Copia"].Comments[0].Text);
+    }
+
+    [Fact]
+    public void Copy_RejectsCommentsWhoseLegacyDrawingHasRelatedParts()
+    {
+        byte[] bytes;
+        using (ExcelWorkbook workbook = ExcelWorkbook.Create())
+        {
+            workbook.Worksheets[0].AddComment("A1", "Revisar");
+            bytes = SaveBytes.ToBytes(workbook);
+        }
+
+        bytes = AddImagePartToLegacyDrawing(bytes);
+
+        using ExcelWorkbook reopened = ExcelWorkbook.Open(TestPackage.ToStream(bytes));
+        Assert.Throws<InvalidOperationException>(() => reopened.Worksheets.Copy("Sheet1", "Copia"));
+
+        Assert.Single(reopened.Worksheets);
+        Assert.Empty(OoxmlValidation.ValidateXlsx(SaveBytes.ToBytes(reopened)));
     }
 
     [Fact]
@@ -240,5 +304,41 @@ public sealed class ExcelWorksheetCopyTests
         workbook.Dispose();
 
         Assert.Throws<ObjectDisposedException>(() => workbook.Worksheets.Copy("Sheet1", "Copia"));
+    }
+
+    private static (string? Id, string? Uri) LegacyDrawing(byte[] bytes, string sheetName)
+    {
+        using MemoryStream stream = new(bytes, writable: false);
+        using SpreadsheetDocument document = SpreadsheetDocument.Open(stream, isEditable: false);
+        WorkbookPart workbookPart = document.WorkbookPart!;
+        S.Sheet sheet = workbookPart.Workbook!.Sheets!.Elements<S.Sheet>()
+            .First(candidate => string.Equals(candidate.Name?.Value, sheetName, StringComparison.OrdinalIgnoreCase));
+        WorksheetPart part = (WorksheetPart)workbookPart.GetPartById(sheet.Id!.Value!);
+        S.LegacyDrawing? reference = part.Worksheet?.GetFirstChild<S.LegacyDrawing>();
+        if (reference?.Id?.Value is not string id)
+        {
+            return (null, null);
+        }
+
+        return (id, part.GetPartById(id).Uri.ToString());
+    }
+
+    private static byte[] AddImagePartToLegacyDrawing(byte[] bytes)
+    {
+        using MemoryStream stream = new();
+        stream.Write(bytes);
+        stream.Position = 0;
+        using (SpreadsheetDocument document = SpreadsheetDocument.Open(stream, isEditable: true))
+        {
+            WorkbookPart workbookPart = document.WorkbookPart!;
+            S.Sheet sheet = workbookPart.Workbook!.Sheets!.Elements<S.Sheet>().First();
+            WorksheetPart part = (WorksheetPart)workbookPart.GetPartById(sheet.Id!.Value!);
+            VmlDrawingPart drawing = part.VmlDrawingParts.First();
+            ImagePart image = drawing.AddNewPart<ImagePart>("image/png");
+            using Stream output = image.GetStream(FileMode.Create, FileAccess.Write);
+            output.WriteByte(1);
+        }
+
+        return stream.ToArray();
     }
 }

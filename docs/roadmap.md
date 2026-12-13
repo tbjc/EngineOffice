@@ -222,27 +222,26 @@ declara sin criterio de aceptación y sin el registro de procedencia del ADR 004
 | 8.2 | Excel: copiar hojas | `Copy` duplica celdas, fórmulas, estilos, diseño, hipervínculos y nombres locales en una parte nueva; una hoja con partes relacionadas se rechaza sin dejar residuos | Hecho |
 | 8.3 | Excel: copiar hojas con tablas e imágenes | `Copy` duplica las tablas con nombre e `id` nuevos, reescribe sus referencias estructuradas y clona los dibujos de imágenes; gráficos y comentarios se siguen rechazando | Hecho |
 | 8.3.1 | Excel: escribir valores de error | `Cell.Value` acepta `FormulaError` y escribe `t="e"`; los siete códigos se leen como error, los desconocidos como texto, y CSV y rangos los conservan | Hecho |
-| 8.4 | Excel: copiar hojas con comentarios | `Copy` duplica los comentarios y su dibujo VML, conserva autores y remapea `legacyDrawing`; una hoja con comentarios que tengan partes relacionadas se rechaza sin residuos | Planificado |
+| 8.4 | Excel: copiar hojas con comentarios | `Copy` duplica la parte de comentarios y su dibujo VML, conserva autores y remapea `legacyDrawing`; un VML con relaciones propias se rechaza sin residuos | Hecho |
+| 8.5 | Excel: copiar hojas con gráficos | `Copy` duplicaría `ChartPart`, remapearía el ancla y reescribiría las series que apunten a la hoja de origen | Planificado |
 
 Resultados reales: `docs/adr/0044-clean-room-and-provenance.md`,
 `docs/adr/0045-excel-sheet-order-and-csv.md`, `docs/adr/0046-excel-worksheet-copy.md`,
 `docs/adr/0047-excel-worksheet-copy-tables-and-images.md`,
-`docs/adr/0048-excel-error-values.md` y `docs/risks-and-dependencies.md`.
+`docs/adr/0048-excel-error-values.md`, `docs/adr/0049-excel-worksheet-copy-comments.md` y
+`docs/risks-and-dependencies.md`.
 
-### 8.4 — Copiar hojas con comentarios (planificado)
+### 8.5 — Copiar hojas con gráficos (planificado)
 
-Alcance acordado para el siguiente incremento:
+Alcance previsto para el siguiente incremento:
 
-- Duplicar `WorksheetCommentsPart` (autores y lista de comentarios) y el `VmlDrawingPart` que dibuja
-  las notas; el `legacyDrawing` de la hoja copiada apunta al VML nuevo.
-- Rechazar con `InvalidOperationException` si el VML tiene relaciones propias (imágenes u otros
-  objetos) o si el comentario usa una parte que no se duplica.
+- Duplicar el `ChartPart` de cada gráfico, clonar el XML del gráfico y reapuntar el `r:id` del ancla
+  del dibujo a la parte nueva.
+- Reescribir en las series las fórmulas que apunten a la hoja de origen para que apunten a la copia.
+- Rechazar con `InvalidOperationException` si el gráfico tiene libro embebido, conexión externa u
+  otra parte que no se duplique.
 - Conservar el original intacto y no dejar partes huérfanas ante un rechazo.
-- Criterio de aceptación mínimo: copia con dos autores y dos celdas comentadas, lectura de los
-  comentarios en ambas hojas, `legacyDrawing` distinto por hoja, round-trip y validación con el SDK.
-- Riesgo principal: los archivos reales pueden traer formas VML que no genera OfficeEngine; hay que
-  decidir si se copian tal cual (sin relaciones) o se rechazan.
-
-Después del 8.4 queda el 8.5, copiar hojas con gráficos: duplicar `ChartPart`, remapear el `r:id`
-del ancla y reescribir las fórmulas de serie que apunten a la hoja de origen. Es más caro porque
-puede haber libros embebidos y conexiones externas, y por eso se separa del 8.4.
+- Criterio de aceptación mínimo: copia con un gráfico de columnas, serie que apunta a la hoja copiada,
+  original intacto, round-trip y validación con el SDK.
+- Riesgo principal: los gráficos reales pueden traer estilos, colores de tema y libros embebidos; el
+  alcance mínimo cubre el gráfico generado por OfficeEngine, no todos los de Excel.

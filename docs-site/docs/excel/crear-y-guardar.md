@@ -74,9 +74,10 @@ Una fórmula aporta su valor almacenado, no su texto.
 - Al reordenar con `Worksheets.Move`, los nombres definidos de una hoja y la pestaña activa siguen
   apuntando a la misma hoja.
 - `Worksheets.Copy` copia celdas, fórmulas, estilos, diseño, paneles, hipervínculos, nombres locales,
-  tablas e imágenes. Las tablas copiadas reciben un nombre nuevo y sus referencias estructuradas se
-  reescriben. Si la hoja tiene gráficos, comentarios, controles, una imagen de fondo o imágenes
-  vinculadas, lanza `InvalidOperationException` y no modifica el libro.
+  tablas, imágenes y comentarios con su dibujo. Las tablas copiadas reciben un nombre nuevo y sus
+  referencias estructuradas se reescriben. Si la hoja tiene gráficos, controles, una imagen de fondo,
+  imágenes vinculadas o comentarios cuyo dibujo tenga relaciones propias, lanza
+  `InvalidOperationException` y no modifica el libro.
 - El CSV no conserva tipos: un texto que parece un número se convierte en número al abrirlo en
   Excel, y un texto que empieza por `=` puede interpretarse como fórmula. No se escapa por defecto
   porque eso alteraría el dato.
