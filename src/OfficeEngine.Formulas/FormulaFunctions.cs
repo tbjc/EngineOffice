@@ -75,6 +75,9 @@ internal static class FormulaFunctions
             ["COUNTIF"] = new("COUNTIF", 2, 2, (args, context) => CountIf(args, context)),
             ["SUMIF"] = new("SUMIF", 2, 3, (args, context) => SumIf(args, context)),
             ["AVERAGEIF"] = new("AVERAGEIF", 2, 3, (args, context) => AverageIf(args, context)),
+            ["COUNTIFS"] = new("COUNTIFS", 2, int.MaxValue, (args, context) => CountIfs(args, context)),
+            ["SUMIFS"] = new("SUMIFS", 3, int.MaxValue, (args, context) => SumIfs(args, context)),
+            ["AVERAGEIFS"] = new("AVERAGEIFS", 3, int.MaxValue, (args, context) => AverageIfs(args, context)),
             ["AND"] = new("AND", 1, int.MaxValue, (args, context) => Booleans(args, context).All(value => value)),
             ["OR"] = new("OR", 1, int.MaxValue, (args, context) => Booleans(args, context).Any(value => value)),
             ["NOT"] = new("NOT", 1, 1, (args, _) => !FormulaValues.ToBoolean(args[0])),
@@ -505,6 +508,141 @@ internal static class FormulaFunctions
         }
 
         return sum / count;
+    }
+
+    private static double CountIfs(object?[] arguments, IFormulaContext context)
+    {
+        if (arguments.Length % 2 != 0)
+        {
+            throw new FormulaErrorException(FormulaError.Value);
+        }
+
+        List<(FormulaRange Range, Func<object?, bool> Matches)> criteria = ReadCriteriaPairs(arguments, 0, context);
+        return CountMatching(criteria, context);
+    }
+
+    private static double SumIfs(object?[] arguments, IFormulaContext context)
+    {
+        if (arguments.Length % 2 != 1 || arguments[0] is not FormulaRange sumRange)
+        {
+            throw new FormulaErrorException(FormulaError.Value);
+        }
+
+        List<(FormulaRange Range, Func<object?, bool> Matches)> criteria = ReadCriteriaPairs(arguments, 1, context);
+        return SumMatching(sumRange, criteria, context, out _);
+    }
+
+    private static double AverageIfs(object?[] arguments, IFormulaContext context)
+    {
+        if (arguments.Length % 2 != 1 || arguments[0] is not FormulaRange averageRange)
+        {
+            throw new FormulaErrorException(FormulaError.Value);
+        }
+
+        List<(FormulaRange Range, Func<object?, bool> Matches)> criteria = ReadCriteriaPairs(arguments, 1, context);
+        double sum = SumMatching(averageRange, criteria, context, out int count);
+        if (count == 0)
+        {
+            throw new FormulaErrorException(FormulaError.DivideByZero);
+        }
+
+        return sum / count;
+    }
+
+    private static List<(FormulaRange Range, Func<object?, bool> Matches)> ReadCriteriaPairs(object?[] arguments, int start, IFormulaContext context)
+    {
+        List<(FormulaRange Range, Func<object?, bool> Matches)> pairs = [];
+        for (int i = start; i < arguments.Length; i += 2)
+        {
+            if (arguments[i] is not FormulaRange range)
+            {
+                throw new FormulaErrorException(FormulaError.Value);
+            }
+
+            pairs.Add((range, CreateCriteria(arguments[i + 1])));
+        }
+
+        if (pairs.Count == 0)
+        {
+            throw new FormulaErrorException(FormulaError.Value);
+        }
+
+        FormulaRange first = pairs[0].Range;
+        foreach ((FormulaRange range, _) in pairs)
+        {
+            if (range.LastRow - range.FirstRow != first.LastRow - first.FirstRow
+                || range.LastColumn - range.FirstColumn != first.LastColumn - first.FirstColumn)
+            {
+                throw new FormulaErrorException(FormulaError.Value);
+            }
+        }
+
+        return pairs;
+    }
+
+    private static int CountMatching(List<(FormulaRange Range, Func<object?, bool> Matches)> criteria, IFormulaContext context)
+    {
+        FormulaRange first = criteria[0].Range;
+        int count = 0;
+        for (int rowOffset = 0; rowOffset <= first.LastRow - first.FirstRow; rowOffset++)
+        {
+            for (int columnOffset = 0; columnOffset <= first.LastColumn - first.FirstColumn; columnOffset++)
+            {
+                if (MatchesAll(criteria, rowOffset, columnOffset, context))
+                {
+                    count++;
+                }
+            }
+        }
+
+        return count;
+    }
+
+    private static double SumMatching(FormulaRange target, List<(FormulaRange Range, Func<object?, bool> Matches)> criteria, IFormulaContext context, out int count)
+    {
+        FormulaRange first = criteria[0].Range;
+        double sum = 0d;
+        count = 0;
+        for (int rowOffset = 0; rowOffset <= first.LastRow - first.FirstRow; rowOffset++)
+        {
+            for (int columnOffset = 0; columnOffset <= first.LastColumn - first.FirstColumn; columnOffset++)
+            {
+                if (!MatchesAll(criteria, rowOffset, columnOffset, context))
+                {
+                    continue;
+                }
+
+                int row = target.FirstRow + rowOffset;
+                int column = target.FirstColumn + columnOffset;
+                if (row > target.LastRow || column > target.LastColumn)
+                {
+                    continue;
+                }
+
+                context.TryGetCellValue(target.SheetName, row, column, out object? value);
+                if (value is double number)
+                {
+                    sum += number;
+                    count++;
+                }
+            }
+        }
+
+        return sum;
+    }
+
+    private static bool MatchesAll(List<(FormulaRange Range, Func<object?, bool> Matches)> criteria, int rowOffset, int columnOffset, IFormulaContext context)
+    {
+        foreach ((FormulaRange range, Func<object?, bool> matches) in criteria)
+        {
+            context.TryGetCellValue(range.SheetName, range.FirstRow + rowOffset, range.FirstColumn + columnOffset, out object? candidate);
+            if (!matches(candidate))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static Func<object?, bool> CreateCriteria(object? criteria)

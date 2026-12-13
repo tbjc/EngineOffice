@@ -314,4 +314,24 @@ public sealed class ExcelFormulaTests
         Assert.Equal(25d, workbook.EvaluateFormula("=AVERAGEIF(A1:A3,\">15\")"));
         Assert.Equal(2.5d, workbook.EvaluateFormula("=AVERAGEIF(A1:A3,\">15\",B1:B3)"));
     }
+
+    [Fact]
+    public void EvaluateFormula_SupportsCountIfsSumIfsAndAverageIfs()
+    {
+        using ExcelWorkbook workbook = ExcelWorkbook.Create();
+        Worksheet sheet = workbook.Worksheets[0];
+        sheet["A1"].Value = "Este";
+        sheet["A2"].Value = "Oeste";
+        sheet["A3"].Value = "Este";
+        sheet["B1"].Value = 10d;
+        sheet["B2"].Value = 20d;
+        sheet["B3"].Value = 30d;
+        sheet["C1"].Value = 1d;
+        sheet["C2"].Value = 2d;
+        sheet["C3"].Value = 3d;
+
+        Assert.Equal(1d, workbook.EvaluateFormula("=COUNTIFS(A1:A3,\"Este\",B1:B3,\">15\")"));
+        Assert.Equal(30d, workbook.EvaluateFormula("=SUMIFS(B1:B3,A1:A3,\"Este\",B1:B3,\">15\")"));
+        Assert.Equal(3d, workbook.EvaluateFormula("=AVERAGEIFS(C1:C3,A1:A3,\"Este\",B1:B3,\">15\")"));
+    }
 }
