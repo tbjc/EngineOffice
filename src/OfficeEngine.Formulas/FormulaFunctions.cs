@@ -103,6 +103,42 @@ internal static class FormulaFunctions
                 int mid = numbers.Count / 2;
                 return numbers.Count % 2 == 0 ? (numbers[mid - 1] + numbers[mid]) / 2d : numbers[mid];
             }),
+            ["MODE.SNGL"] = new("MODE.SNGL", 1, int.MaxValue, (args, context) =>
+            {
+                List<double> numbers = Numbers(args, context);
+                if (numbers.Count == 0)
+                {
+                    throw new FormulaErrorException(FormulaError.Number);
+                }
+
+                Dictionary<double, int> counts = [];
+                foreach (double n in numbers)
+                {
+                    counts[n] = counts.TryGetValue(n, out int c) ? c + 1 : 1;
+                }
+
+                int best = 0;
+                double mode = 0;
+                foreach (double n in numbers)
+                {
+                    if (counts[n] > best)
+                    {
+                        best = counts[n];
+                        mode = n;
+                    }
+                }
+
+                if (best <= 1)
+                {
+                    throw new FormulaErrorException(FormulaError.NotAvailable);
+                }
+
+                return mode;
+            }),
+            ["VAR.S"] = new("VAR.S", 1, int.MaxValue, (args, context) => Variance(Numbers(args, context), sample: true)),
+            ["VAR.P"] = new("VAR.P", 1, int.MaxValue, (args, context) => Variance(Numbers(args, context), sample: false)),
+            ["STDEV.S"] = new("STDEV.S", 1, int.MaxValue, (args, context) => Math.Sqrt(Variance(Numbers(args, context), sample: true))),
+            ["STDEV.P"] = new("STDEV.P", 1, int.MaxValue, (args, context) => Math.Sqrt(Variance(Numbers(args, context), sample: false))),
             ["AND"] = new("AND", 1, int.MaxValue, (args, context) => Booleans(args, context).All(value => value)),
             ["OR"] = new("OR", 1, int.MaxValue, (args, context) => Booleans(args, context).Any(value => value)),
             ["NOT"] = new("NOT", 1, 1, (args, _) => !FormulaValues.ToBoolean(args[0])),
@@ -850,6 +886,25 @@ internal static class FormulaFunctions
         }
 
         return sum;
+    }
+
+    private static double Variance(List<double> numbers, bool sample)
+    {
+        int denom = sample ? numbers.Count - 1 : numbers.Count;
+        if (denom <= 0)
+        {
+            throw new FormulaErrorException(FormulaError.DivideByZero);
+        }
+
+        double mean = numbers.Sum() / numbers.Count;
+        double sum = 0;
+        foreach (double n in numbers)
+        {
+            double d = n - mean;
+            sum += d * d;
+        }
+
+        return sum / denom;
     }
 
     private static double MatchLookup(object?[] arguments, IFormulaContext context)

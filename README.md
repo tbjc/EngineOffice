@@ -570,6 +570,7 @@ docs-site/                 Sitio de documentación (Docusaurus): índice, Word, 
 - ADR de VLOOKUP/HLOOKUP: [docs/adr/0065-formula-vlookup-hlookup.md](docs/adr/0065-formula-vlookup-hlookup.md)
 - ADR de ROW/COLUMN/ROWS/COLUMNS/LARGE/SMALL: [docs/adr/0066-formula-row-column-rows-columns-large-small.md](docs/adr/0066-formula-row-column-rows-columns-large-small.md)
 - ADR de SUMPRODUCT/MEDIAN: [docs/adr/0067-formula-sumproduct-median.md](docs/adr/0067-formula-sumproduct-median.md)
+- ADR de MODE/VAR/STDEV: [docs/adr/0068-formula-mode-var-stdev.md](docs/adr/0068-formula-mode-var-stdev.md)
 - Matriz de fórmulas soportadas: [docs/formula-matrix.md](docs/formula-matrix.md)
 - Reglas de desarrollo: [`AGENT.md`](AGENT.md) · Especificación funcional: [`PROMPT.md`](PROMPT.md)
 

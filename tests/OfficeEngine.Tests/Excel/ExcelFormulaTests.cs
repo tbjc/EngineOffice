@@ -420,6 +420,23 @@ public sealed class ExcelFormulaTests
     }
 
     [Fact]
+    public void EvaluateFormula_SupportsModeVarAndStdev()
+    {
+        using ExcelWorkbook workbook = ExcelWorkbook.Create();
+        Worksheet sheet = workbook.Worksheets[0];
+        sheet["A1"].Value = 1d;
+        sheet["A2"].Value = 2d;
+        sheet["A3"].Value = 2d;
+        sheet["A4"].Value = 3d;
+
+        Assert.Equal(2d, workbook.EvaluateFormula("=MODE.SNGL(A1:A4)"));
+        Assert.Equal(0.5d, workbook.EvaluateFormula("=VAR.P(A1:A4)"));
+        Assert.Equal(2d / 3d, (double)workbook.EvaluateFormula("=VAR.S(A1:A4)")!, 10);
+        Assert.Equal(Math.Sqrt(0.5d), (double)workbook.EvaluateFormula("=STDEV.P(A1:A4)")!, 10);
+        Assert.Equal(Math.Sqrt(2d / 3d), (double)workbook.EvaluateFormula("=STDEV.S(A1:A4)")!, 10);
+    }
+
+    [Fact]
     public void EvaluateFormula_SupportsReptExactAndSubstitute()
     {
         using ExcelWorkbook workbook = ExcelWorkbook.Create();

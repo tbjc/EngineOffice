@@ -9,7 +9,7 @@ sidebar_label: Matriz de fórmulas
 Publicada con el incremento 6.2 (ADR 0043). Es el contrato exacto de lo que el motor
 `OfficeEngine.Formulas` calcula: lo que no está aquí, **no** se calcula.
 
-Son **65 funciones**, con **125 nombres**: el nombre en inglés y, cuando existe, el de Excel en
+Son **70 funciones**, con **138 nombres**: el nombre en inglés y, cuando existe, el de Excel en
 español.
 
 ## Los nombres en español
@@ -70,6 +70,11 @@ evalúa. El texto de los literales no se toca.
 | `K.ESIMO.MENOR` / `SMALL` | 2 | K-ésimo valor más pequeño. |
 | `SUMAPRODUCTO` / `SUMPRODUCT` | 1..n | Suma de productos de rangos del mismo tamaño. |
 | `MEDIANA` / `MEDIAN` | 1..n | Mediana de los números. |
+| `MODA.UNO` / `MODE.SNGL` | 1..n | Moda (primer valor más frecuente). |
+| `VAR.S` / `VAR` | 1..n | Varianza muestral. |
+| `VAR.P` / `VARP` | 1..n | Varianza de población. |
+| `DESVEST.M` / `STDEV.S` | 1..n | Desviación estándar muestral. |
+| `DESVEST.P` / `STDEV.P` | 1..n | Desviación estándar de población. |
 | `Y` / `AND` | 1..n | Verdadero si todos los argumentos lo son. |
 | `O` / `OR` | 1..n | Verdadero si alguno lo es. |
 | `NO` / `NOT` | 1 | Invierte un booleano. |
