@@ -1,5 +1,6 @@
 using System.Globalization;
 using DocumentFormat.OpenXml;
+using OfficeEngine.Formulas;
 using S = DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeEngine.Excel;
@@ -16,10 +17,12 @@ namespace OfficeEngine.Excel;
 /// </para>
 /// <para>
 /// The supported value types are <see cref="string"/>, <see cref="bool"/>, <see cref="DateTime"/>,
-/// <see langword="null"/> and numeric types that can be represented exactly as a <see cref="double"/>.
-/// A date or time is stored as an Excel serial number and needs an explicit date/time
-/// <see cref="NumberFormat"/>; use <see cref="SetDateTime"/> to set both in one call. A numeric cell
-/// whose number format is a date/time format is read back as a <see cref="DateTime"/>.
+/// <see cref="FormulaError"/>, <see langword="null"/> and numeric types that can be represented
+/// exactly as a <see cref="double"/>. A date or time is stored as an Excel serial number and needs an
+/// explicit date/time <see cref="NumberFormat"/>; use <see cref="SetDateTime"/> to set both in one
+/// call. A numeric cell whose number format is a date/time format is read back as a
+/// <see cref="DateTime"/>. An error is stored as an Excel error value and read back as a
+/// <see cref="FormulaError"/>; an error code this version does not know is read back as text.
 /// </para>
 /// <para>
 /// Formulas can be written with <see cref="Formula"/> but are not calculated. A formula cell is read
@@ -55,10 +58,11 @@ public sealed class Cell
     /// Gets or sets the value of the cell.
     /// </summary>
     /// <value>
-    /// <see langword="null"/>, a <see cref="string"/>, a <see cref="bool"/>, a <see cref="DateTime"/>
-    /// or a numeric value. Reading a stored value returns <see cref="string"/>, <see cref="double"/>,
-    /// <see cref="DateTime"/>, <see cref="bool"/> or <see langword="null"/>. Formula cells are read as
-    /// their cached value when present; use <see cref="Formula"/> for the formula text.
+    /// <see langword="null"/>, a <see cref="string"/>, a <see cref="bool"/>, a <see cref="DateTime"/>,
+    /// a <see cref="FormulaError"/> or a numeric value. Reading a stored value returns
+    /// <see cref="string"/>, <see cref="double"/>, <see cref="DateTime"/>, <see cref="bool"/>,
+    /// <see cref="FormulaError"/> or <see langword="null"/>. Formula cells are read as their cached
+    /// value when present; use <see cref="Formula"/> for the formula text.
     /// </value>
     /// <remarks>
     /// Assigning a <see cref="DateTime"/> requires the cell to already have a date/time
@@ -324,9 +328,14 @@ public sealed class Cell
             return raw == "1";
         }
 
-        if (dataType == S.CellValues.String || dataType == S.CellValues.Error)
+        if (dataType == S.CellValues.String)
         {
             return raw;
+        }
+
+        if (dataType == S.CellValues.Error)
+        {
+            return raw is null ? null : FormulaError.FromCode(raw) ?? (object)raw;
         }
 
         if (string.IsNullOrEmpty(raw))
@@ -394,6 +403,15 @@ public sealed class Cell
                 return;
             }
 
+            case FormulaError error:
+            {
+                S.Cell target = _worksheet.GetOrCreateCell(_column, _row);
+                ClearContent(target);
+                target.DataType = S.CellValues.Error;
+                target.CellValue = new S.CellValue(error.Code);
+                return;
+            }
+
             default:
             {
                 double number = ToNumber(value);
@@ -418,7 +436,7 @@ public sealed class Cell
                 "explicit number format. Use Cell.SetDateTime(value, format).");
         }
 
-        if (value is null or string or bool)
+        if (value is null or string or bool or FormulaError)
         {
             return;
         }
@@ -559,7 +577,7 @@ public sealed class Cell
         _ => throw new UnsupportedOfficeFeatureException(
             $"Cell values of type '{value.GetType().FullName}' are not supported. " +
             "Supported types are string, bool, DateTime (with an explicit date/time number format), " +
-            "null and numeric types that fit in a double."),
+            "FormulaError, null and numeric types that fit in a double."),
     };
 
     private static readonly double MaxSerial1900 = DateTime.MaxValue.ToOADate();

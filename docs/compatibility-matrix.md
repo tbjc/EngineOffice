@@ -204,7 +204,7 @@ Leyenda:
 | Tipo: vacío (`null`) | Probado | `Cell_AssignNull_ClearsExistingValue`, `Cell_AssignNull_DoesNotCreateAMissingCell`, `ExcelCellRangeTests.SetValues_ClearsExistingCellsWithoutCreatingMissingOnes` |
 | Tipo: fecha/hora (serial + formato) | Probado | `Cell.SetDateTime`, `Cell.Value` con un formato de fecha/hora ya presente, round-trip 1900/1904, seriales no representables devueltos como número; `ExcelInteropTests.ProducedPackage_WithDateAndNumberFormats_IsValidAndReadableByTheSdk` |
 | Fecha/hora en rangos | Limitación conocida | `CellRange.GetValues` devuelve `DateTime`; `CellRange.SetValues` rechaza `DateTime` porque cada celda necesita un formato explícito (`ExcelCellRangeTests.GetValues_ReturnsDateTimeForDateFormattedCells`, `...SetValues_DateTime_LeavesTheRangeUnchanged`) |
-| Tipo: error | En progreso | Lectura devuelve el texto (`#DIV/0!`); escritura no implementada |
+| Tipo: error | Probado | `ExcelCellErrorTests.*`; escritura con `FormulaError` (`t="e"`), lectura tipada de los siete códigos, códigos desconocidos como texto, rangos y CSV con el código |
 | Shared strings (lectura) | Probado | `ExcelInteropTests.OpenedWorkbook_WithSharedStringsAndMergedCells_*` |
 | Fórmula: escribir fórmula (`Cell.Formula`) | Probado | `ExcelFormulaTests.Formula_WriteWithoutCachedValue_RoundTrips`, `...Formula_WithoutLeadingEquals_IsNormalized`, `ExcelInteropTests.OpenedWorkbook_WithFormula_ReturnsCachedValueAndPreservesFormula` |
 | Fórmula: leer valor calculado almacenado | Probado | `ExcelInteropTests.OpenedWorkbook_WithFormula_ReturnsCachedValueAndPreservesFormula`, `ExcelFormulaTests.Formula_Null_RemovesFormulaAndCachedValue` |

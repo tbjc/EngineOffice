@@ -1,4 +1,5 @@
 using OfficeEngine.OpenXml;
+using OfficeEngine.Formulas;
 using System.Globalization;
 using System.Text;
 using DocumentFormat.OpenXml.Packaging;
@@ -1914,6 +1915,7 @@ public sealed class Worksheet
         bool flag => flag ? "TRUE" : "FALSE",
         double number => number.ToString("R", CultureInfo.InvariantCulture),
         DateTime dateTime => dateTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
+        FormulaError error => error.Code,
         _ => throw new InvalidOperationException(
             $"Unexpected cell value type '{value.GetType()}'."),
     };

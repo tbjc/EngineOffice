@@ -5,7 +5,9 @@ libros Excel (`.xlsx`), y para **convertirlos a PDF** con un motor externo detr�
 
 > **Estado: fases 0 a 6 completadas; la fase 7 (publicación) está pendiente.** La Fase 8
 > (ampliación funcional) está en curso: el 8.0 fija el marco legal y de procedencia, el 8.1
-> reordena hojas y exporta a CSV, el 8.2 copia hojas y el 8.3 copia tablas e imágenes. La Fase 2 cubre Word
+> reordena hojas y exporta a CSV, el 8.2 copia hojas y el 8.3 copia tablas e imágenes; el bloque S
+> de Excel se cierra con la escritura de valores de error y el 8.4 queda planificado para copiar
+> hojas con comentarios. La Fase 2 cubre Word
 > (formato de carácter y de párrafo, tabulaciones, saltos, estilos —referencias y catálogo de solo
 > lectura—, listas numeradas y con viñetas, tablas —estructura, contenido, propiedades y combinación
 > de celdas—, secciones —tamaño/orientación y márgenes—, encabezados y pies por sección, imágenes
@@ -546,6 +548,7 @@ docs-site/                 Sitio de documentación (Docusaurus): índice, Word, 
 - ADR de reordenar hojas y exportar CSV: [docs/adr/0045-excel-sheet-order-and-csv.md](docs/adr/0045-excel-sheet-order-and-csv.md)
 - ADR de copiar hojas: [docs/adr/0046-excel-worksheet-copy.md](docs/adr/0046-excel-worksheet-copy.md)
 - ADR de copiar hojas con tablas e imágenes: [docs/adr/0047-excel-worksheet-copy-tables-and-images.md](docs/adr/0047-excel-worksheet-copy-tables-and-images.md)
+- ADR de valores de error: [docs/adr/0048-excel-error-values.md](docs/adr/0048-excel-error-values.md)
 - Matriz de fórmulas soportadas: [docs/formula-matrix.md](docs/formula-matrix.md)
 - Reglas de desarrollo: [`AGENT.md`](AGENT.md) · Especificación funcional: [`PROMPT.md`](PROMPT.md)
 

@@ -16,7 +16,7 @@ columna (`sheet[3, 2]` es `B3`).
 | `Worksheet.GetCell(string cellReference)` | La celda por su referencia. |
 | `Worksheet.GetCell(int row, int column)` | La celda por sus índices 1-based. |
 | `Worksheet["B2"]`, `Worksheet[3, 2]` | Atajos de lo anterior. |
-| `Cell.Value` | El valor: `string`, `double`, `bool`, `DateTime` o `null`. |
+| `Cell.Value` | El valor: `string`, `double`, `bool`, `DateTime`, `FormulaError` o `null`. |
 | `Cell.Reference`, `Cell.Row`, `Cell.Column` | Dónde está la celda. |
 | `Cell.SetDateTime(DateTime value, string format)` | Escribe una fecha con su formato. |
 | `Cell.NumberFormat` | El código de formato efectivo. |
@@ -49,3 +49,6 @@ workbook.Save("resumen.xlsx");
 - Un `DateTime` necesita un formato de fecha: si la celda no lo tiene, `Value` lanza
   `InvalidOperationException` en vez de inventar uno.
 - Leer una celda que no existe devuelve `null` y **no la crea**.
+- Un valor de error se escribe con `FormulaError`, por ejemplo
+  `sheet["A1"].Value = FormulaError.DivideByZero;`, y se lee como `FormulaError`. Un código que la
+  versión no conoce, como `#SPILL!`, se lee como texto.

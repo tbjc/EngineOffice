@@ -63,8 +63,8 @@ sheet.ExportCsv("datos.csv");
 
 El archivo es UTF-8 con BOM (Excel detecta la codificación), termina las líneas en CRLF y cita y
 escapa los campos según RFC 4180. Una fecha se escribe como `yyyy-MM-dd HH:mm:ss`, un número con
-punto decimal invariante y un booleano como `TRUE` o `FALSE`. Una fórmula aporta su valor
-almacenado, no su texto.
+punto decimal invariante, un booleano como `TRUE` o `FALSE` y un error con su código (`#DIV/0!`).
+Una fórmula aporta su valor almacenado, no su texto.
 
 ## Notas
 
