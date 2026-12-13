@@ -82,9 +82,9 @@ public sealed class ExcelWorkbook : IDisposable
 
     /// <summary>Gets whether the structure or the windows of the workbook are protected.</summary>
     /// <remarks>
-    /// This is the workbook protection stored in the file, not document encryption. This version
-    /// reports it and preserves it when the workbook is saved; only the protection of a worksheet can
-    /// be created and removed through the API.
+    /// This is the workbook protection stored in the file, not document encryption. It uses the
+    /// legacy 16-bit verifier when a password is set, which discourages accidental edits but does not
+    /// protect the data.
     /// </remarks>
     /// <exception cref="ObjectDisposedException">The workbook has been disposed.</exception>
     public bool IsProtected
@@ -98,6 +98,92 @@ public sealed class ExcelWorkbook : IDisposable
                     || (protection.LockWindows?.Value ?? false));
         }
     }
+
+    /// <summary>Protects the workbook structure and/or windows, optionally with a password.</summary>
+    /// <param name="password">
+    /// The password required to remove the protection, or <see langword="null"/> to protect without
+    /// one.
+    /// </param>
+    /// <param name="lockStructure">When <see langword="true"/>, prevents adding, removing or renaming sheets.</param>
+    /// <param name="lockWindows">When <see langword="true"/>, protects the workbook window layout.</param>
+    /// <remarks>
+    /// The password is stored as the legacy 16-bit verifier of SpreadsheetML, not as text. A workbook
+    /// that already uses modern password protection cannot be changed by this version and is rejected.
+    /// </remarks>
+    /// <exception cref="ArgumentException">Both <paramref name="lockStructure"/> and <paramref name="lockWindows"/> are <see langword="false"/>.</exception>
+    /// <exception cref="InvalidOperationException">The workbook has modern password protection that this version cannot change.</exception>
+    /// <exception cref="ObjectDisposedException">The workbook has been disposed.</exception>
+    public void Protect(string? password = null, bool lockStructure = true, bool lockWindows = false)
+    {
+        ThrowIfDisposed();
+        if (!lockStructure && !lockWindows)
+        {
+            throw new ArgumentException("At least one of lockStructure or lockWindows must be true.");
+        }
+
+        S.Workbook root = WorkbookPart.Workbook
+            ?? throw new InvalidOfficeFileException("The package does not contain a readable workbook part.");
+        S.WorkbookProtection? protection = root.GetFirstChild<S.WorkbookProtection>();
+        if (protection is null)
+        {
+            protection = new S.WorkbookProtection();
+            ExcelWorkbookLayout.InsertInOrder(root, protection);
+        }
+        else if (HasModernWorkbookProtection(protection))
+        {
+            throw new InvalidOperationException(
+                "The workbook uses modern password protection, which this version cannot change.");
+        }
+
+        protection.LockStructure = lockStructure;
+        protection.LockWindows = lockWindows;
+        protection.WorkbookPassword = string.IsNullOrEmpty(password)
+            ? null
+            : new HexBinaryValue(ExcelPasswordHash.Format(password));
+    }
+
+    /// <summary>Removes the workbook protection.</summary>
+    /// <param name="password">
+    /// The password given to <see cref="Protect"/>, or <see langword="null"/> when the workbook was
+    /// protected without one.
+    /// </param>
+    /// <remarks>Unprotecting a workbook that is not protected does nothing.</remarks>
+    /// <exception cref="InvalidOperationException">
+    /// The password does not match or the workbook has modern password protection that this version
+    /// cannot verify.
+    /// </exception>
+    /// <exception cref="ObjectDisposedException">The workbook has been disposed.</exception>
+    public void Unprotect(string? password = null)
+    {
+        ThrowIfDisposed();
+        S.WorkbookProtection? protection = WorkbookPart.Workbook?.GetFirstChild<S.WorkbookProtection>();
+        if (protection is null)
+        {
+            return;
+        }
+
+        if (HasModernWorkbookProtection(protection))
+        {
+            throw new InvalidOperationException(
+                "The workbook uses modern password protection, which this version cannot verify.");
+        }
+
+        if ((protection.LockStructure?.Value == true || protection.LockWindows?.Value == true)
+            && protection.WorkbookPassword?.Value is string stored
+            && stored.Length > 0
+            && (string.IsNullOrEmpty(password) || !ExcelPasswordHash.Matches(stored, password)))
+        {
+            throw new InvalidOperationException("The password does not match the workbook protection.");
+        }
+
+        protection.Remove();
+    }
+
+    private static bool HasModernWorkbookProtection(S.WorkbookProtection protection)
+        => protection.WorkbookAlgorithmName is not null
+            || protection.WorkbookHashValue is not null
+            || protection.WorkbookSaltValue is not null
+            || protection.WorkbookSpinCount is not null;
 
     /// <summary>Gets the defined names of the workbook, in the order they are stored.</summary>
     /// <remarks>

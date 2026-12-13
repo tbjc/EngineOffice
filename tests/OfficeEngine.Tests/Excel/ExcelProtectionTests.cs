@@ -162,6 +162,86 @@ public sealed class ExcelProtectionTests
     }
 
     [Fact]
+    public void Workbook_Protect_WithPassword_WritesTheLegacyVerifier()
+    {
+        using ExcelWorkbook workbook = ExcelWorkbook.Create();
+
+        workbook.Protect("abc", lockStructure: true, lockWindows: false);
+
+        Assert.True(workbook.IsProtected);
+        byte[] bytes = SaveBytes.ToBytes(workbook);
+        Assert.Empty(OoxmlValidation.ValidateXlsx(bytes));
+
+        (bool LockStructure, bool LockWindows, string? Password, bool Modern)? protection = ReadWorkbookProtection(bytes);
+        Assert.NotNull(protection);
+        Assert.True(protection!.Value.LockStructure);
+        Assert.False(protection.Value.LockWindows);
+        Assert.Equal("CC1A", protection.Value.Password);
+        Assert.False(protection.Value.Modern);
+
+        using ExcelWorkbook reopened = ExcelWorkbook.Open(TestPackage.ToStream(bytes));
+        Assert.True(reopened.IsProtected);
+    }
+
+    [Fact]
+    public void Workbook_Unprotect_WithTheRightPassword_RemovesIt()
+    {
+        using ExcelWorkbook workbook = ExcelWorkbook.Create();
+        workbook.Protect("abc");
+
+        workbook.Unprotect("abc");
+
+        Assert.False(workbook.IsProtected);
+        Assert.Null(ReadWorkbookProtection(SaveBytes.ToBytes(workbook)));
+    }
+
+    [Fact]
+    public void Workbook_Unprotect_WithWrongPassword_ThrowsAndKeepsIt()
+    {
+        using ExcelWorkbook workbook = ExcelWorkbook.Create();
+        workbook.Protect("abc");
+
+        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => workbook.Unprotect("wrong"));
+
+        Assert.Contains("does not match", exception.Message);
+        Assert.True(workbook.IsProtected);
+    }
+
+    [Fact]
+    public void Workbook_Unprotect_WhenNotProtected_DoesNothing()
+    {
+        using ExcelWorkbook workbook = ExcelWorkbook.Create();
+
+        workbook.Unprotect();
+
+        Assert.False(workbook.IsProtected);
+    }
+
+    [Fact]
+    public void Workbook_Protect_WithoutLocks_Throws()
+    {
+        using ExcelWorkbook workbook = ExcelWorkbook.Create();
+
+        Assert.Throws<ArgumentException>(() => workbook.Protect("abc", lockStructure: false, lockWindows: false));
+    }
+
+    [Fact]
+    public void Workbook_Protect_RejectsModernProtectionWithoutChangingIt()
+    {
+        using ExcelWorkbook workbook = ExcelWorkbook.Open(TestPackage.ToStream(CreateWorkbookWithModernWorkbookProtection()));
+
+        Assert.True(workbook.IsProtected);
+        Assert.Throws<InvalidOperationException>(() => workbook.Protect("def"));
+        Assert.Throws<InvalidOperationException>(() => workbook.Unprotect("abc"));
+
+        (bool LockStructure, bool LockWindows, string? Password, bool Modern)? protection =
+            ReadWorkbookProtection(SaveBytes.ToBytes(workbook));
+        Assert.NotNull(protection);
+        Assert.True(protection!.Value.Modern);
+        Assert.Null(protection.Value.Password);
+    }
+
+    [Fact]
     public void Protect_AndUnprotect_RejectModernPasswordProtectionWithoutChangingIt()
     {
         using ExcelWorkbook workbook = ExcelWorkbook.Open(TestPackage.ToStream(CreateWorkbookWithModernProtection()));
@@ -212,6 +292,52 @@ public sealed class ExcelProtectionTests
 
             workbookPart.Workbook = new S.Workbook(
                 new S.WorkbookProtection { LockStructure = lockStructure, LockWindows = lockWindows },
+                new S.Sheets(new S.Sheet
+                {
+                    Name = "Sheet1",
+                    SheetId = 1U,
+                    Id = workbookPart.GetIdOfPart(worksheetPart),
+                }));
+        }
+
+        return stream.ToArray();
+    }
+
+    private static (bool LockStructure, bool LockWindows, string? Password, bool Modern)? ReadWorkbookProtection(byte[] bytes)
+    {
+        using MemoryStream stream = new(bytes, writable: false);
+        using SpreadsheetDocument document = SpreadsheetDocument.Open(stream, isEditable: false);
+        S.WorkbookProtection? protection = document.WorkbookPart!.Workbook!.GetFirstChild<S.WorkbookProtection>();
+        return protection is null
+            ? null
+            : (
+                protection.LockStructure?.Value ?? false,
+                protection.LockWindows?.Value ?? false,
+                protection.WorkbookPassword?.Value,
+                protection.WorkbookAlgorithmName is not null
+                    || protection.WorkbookHashValue is not null
+                    || protection.WorkbookSaltValue is not null
+                    || protection.WorkbookSpinCount is not null);
+    }
+
+    private static byte[] CreateWorkbookWithModernWorkbookProtection()
+    {
+        using MemoryStream stream = new();
+        using (SpreadsheetDocument document = SpreadsheetDocument.Create(stream, SpreadsheetDocumentType.Workbook))
+        {
+            WorkbookPart workbookPart = document.AddWorkbookPart();
+            WorksheetPart worksheetPart = workbookPart.AddNewPart<WorksheetPart>();
+            worksheetPart.Worksheet = new S.Worksheet(new S.SheetData());
+
+            workbookPart.Workbook = new S.Workbook(
+                new S.WorkbookProtection
+                {
+                    LockStructure = true,
+                    WorkbookAlgorithmName = "SHA-512",
+                    WorkbookHashValue = new Base64BinaryValue("AAAA"),
+                    WorkbookSaltValue = new Base64BinaryValue("AAAA"),
+                    WorkbookSpinCount = 100_000U,
+                },
                 new S.Sheets(new S.Sheet
                 {
                     Name = "Sheet1",

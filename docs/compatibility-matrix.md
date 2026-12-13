@@ -305,7 +305,7 @@ Leyenda:
 | Explicitud ante filas malformadas | Probado | `OpenedWorkbook_WithRowMissingIndex_*` |
 | Timeout / cancelación de operaciones | No iniciado | Requiere almacén con cancelación real (ADR 0004) |
 | Cifrado con contraseña | No iniciado | Un contenedor OLE/CFB (cifrado o formato binario heredado) se detecta y se rechaza con `InvalidOfficeFileException` explicativa (`HostilePackageTests.Open_AnOleContainer_ReportsEncryptionOrLegacyFormat`); no hay soporte de lectura/escritura con contraseña |
-| Protección de hoja/libro | Probado | `ExcelProtectionTests` cubre `Worksheet.IsProtected/Protect/Unprotect` con el verificador heredado, rechazo de contraseña incorrecta, round-trip, copia y rechazo de protección moderna sin cambios; `Workbook.IsProtected` lee la protección de estructura/ventanas. No hay cifrado de documento ni verificación de protección moderna (ADR 0052) |
+| Protección de hoja/libro | Probado | `ExcelProtectionTests` cubre `Worksheet` y `Workbook` `IsProtected/Protect/Unprotect` con el verificador heredado, rechazo de contraseña incorrecta, round-trip, copia y rechazo de protección moderna sin cambios. No hay cifrado de documento ni verificación de protección moderna (ADR 0052, 0056) |
 
 ## Limitaciones globales conocidas (Fase 1, 2.1, 2.2, 2.2b y 2.3)
 

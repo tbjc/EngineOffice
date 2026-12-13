@@ -26,7 +26,9 @@ cuánto miden.
 | `Worksheet.IsProtected` | Si la hoja está protegida contra cambios. |
 | `Worksheet.Protect(string? password = null)` | Protege la hoja; la contraseña es opcional. |
 | `Worksheet.Unprotect(string? password = null)` | Quita la protección si la contraseña coincide. |
-| `ExcelWorkbook.IsProtected` | Si la estructura o las ventanas del libro están protegidas (solo lectura). |
+| `ExcelWorkbook.IsProtected` | Si la estructura o las ventanas del libro están protegidas. |
+| `ExcelWorkbook.Protect(string? password = null, bool lockStructure = true, bool lockWindows = false)` | Protege la estructura/ventanas del libro. |
+| `ExcelWorkbook.Unprotect(string? password = null)` | Quita la protección del libro si la contraseña coincide. |
 
 ## Ejemplo
 
@@ -76,5 +78,5 @@ sheet.Unprotect();            // si no estaba protegida, no hace nada
 - `Unprotect` lanza `InvalidOperationException` si la contraseña no coincide. Una hoja con la
   protección moderna (algoritmo/hash/sal) se lee y se conserva, pero esta versión no la puede crear
   ni quitar.
-- `ExcelWorkbook.IsProtected` solo informa de la protección de estructura o ventanas del libro; esta
-  versión no la modifica.
+- La protección del libro usa el mismo verificador heredado y solo cubre estructura/ventanas (no
+  cifra el contenido).
