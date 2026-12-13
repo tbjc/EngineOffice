@@ -2,6 +2,7 @@ using DocumentFormat.OpenXml.Packaging;
 using OfficeEngine.Excel;
 using OfficeEngine.Tests.Support;
 using S = DocumentFormat.OpenXml.Spreadsheet;
+using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeEngine.Tests.Excel;
 
@@ -196,18 +197,72 @@ public sealed class ExcelWorksheetCopyTests
     }
 
     [Fact]
-    public void Copy_RejectsASheetWithAChartAndLeavesTheWorkbookUnchanged()
+    public void Copy_DuplicatesChartsAndRepointsTheirSeriesToTheCopy()
     {
-        using ExcelWorkbook workbook = ExcelWorkbook.Create();
-        Worksheet source = workbook.Worksheets[0];
-        source["A1"].Value = 1;
-        source["B1"].Value = 2;
-        source.AddChart("D2", ExcelChartType.Column, "A1:A1", "B1:B1");
+        byte[] bytes;
+        using (ExcelWorkbook workbook = ExcelWorkbook.Create())
+        {
+            Worksheet source = workbook.Worksheets[0];
+            source.Name = "Mis Datos";
+            source["A1"].Value = "Ene";
+            source["A2"].Value = "Feb";
+            source["B1"].Value = 10;
+            source["B2"].Value = 20;
+            source.AddChart(
+                "D2",
+                ExcelChartType.Column,
+                "A1:A2",
+                "B1:B2",
+                title: "Ventas",
+                seriesName: "Total");
 
-        Assert.Throws<InvalidOperationException>(() => workbook.Worksheets.Copy("Sheet1", "Copia"));
+            Worksheet copy = workbook.Worksheets.Copy("Mis Datos", "Copia");
 
-        Assert.Single(workbook.Worksheets);
-        Assert.Empty(OoxmlValidation.ValidateXlsx(SaveBytes.ToBytes(workbook)));
+            ExcelChart chart = Assert.Single(copy.Charts);
+            Assert.Equal(ExcelChartType.Column, chart.Type);
+            Assert.Equal("Ventas", chart.Title);
+            Assert.Equal("$A$1:$A$2", chart.CategoriesRange);
+            Assert.Equal("$B$1:$B$2", chart.ValuesRange);
+
+            bytes = SaveBytes.ToBytes(workbook);
+        }
+
+        Assert.Empty(OoxmlValidation.ValidateXlsx(bytes));
+        Assert.NotEqual(ChartPartUri(bytes, "Mis Datos"), ChartPartUri(bytes, "Copia"));
+
+        IReadOnlyList<string> sourceFormulas = ChartFormulas(bytes, "Mis Datos");
+        IReadOnlyList<string> copyFormulas = ChartFormulas(bytes, "Copia");
+        Assert.Contains("'Mis Datos'!$A$1:$A$2", sourceFormulas);
+        Assert.Contains("'Mis Datos'!$B$1:$B$2", sourceFormulas);
+        Assert.Contains("Copia!$A$1:$A$2", copyFormulas);
+        Assert.Contains("Copia!$B$1:$B$2", copyFormulas);
+
+        using ExcelWorkbook reopened = ExcelWorkbook.Open(TestPackage.ToStream(bytes));
+        Assert.Single(reopened.Worksheets["Mis Datos"].Charts);
+        ExcelChart reopenedChart = Assert.Single(reopened.Worksheets["Copia"].Charts);
+        Assert.Equal(ExcelChartType.Column, reopenedChart.Type);
+        Assert.Equal("$B$1:$B$2", reopenedChart.ValuesRange);
+    }
+
+    [Fact]
+    public void Copy_RejectsAChartWithRelatedPartsAndLeavesTheWorkbookUnchanged()
+    {
+        byte[] bytes;
+        using (ExcelWorkbook workbook = ExcelWorkbook.Create())
+        {
+            Worksheet source = workbook.Worksheets[0];
+            source["A1"].Value = 1;
+            source.AddChart("C1", ExcelChartType.Column, "A1:A1", "A1:A1");
+            bytes = SaveBytes.ToBytes(workbook);
+        }
+
+        bytes = AddExternalRelationshipToChart(bytes);
+
+        using ExcelWorkbook reopened = ExcelWorkbook.Open(TestPackage.ToStream(bytes));
+        Assert.Throws<InvalidOperationException>(() => reopened.Worksheets.Copy("Sheet1", "Copia"));
+
+        Assert.Single(reopened.Worksheets);
+        Assert.Empty(OoxmlValidation.ValidateXlsx(SaveBytes.ToBytes(reopened)));
     }
 
     [Fact]
@@ -340,5 +395,50 @@ public sealed class ExcelWorksheetCopyTests
         }
 
         return stream.ToArray();
+    }
+
+    private static byte[] AddExternalRelationshipToChart(byte[] bytes)
+    {
+        using MemoryStream stream = new();
+        stream.Write(bytes);
+        stream.Position = 0;
+        using (SpreadsheetDocument document = SpreadsheetDocument.Open(stream, isEditable: true))
+        {
+            WorkbookPart workbookPart = document.WorkbookPart!;
+            S.Sheet sheet = workbookPart.Workbook!.Sheets!.Elements<S.Sheet>().First();
+            WorksheetPart part = (WorksheetPart)workbookPart.GetPartById(sheet.Id!.Value!);
+            ChartPart chart = part.DrawingsPart!.ChartParts.First();
+            chart.AddExternalRelationship(
+                "http://schemas.openxmlformats.org/officeDocument/2006/relationships/package",
+                new Uri("https://example.com/libro.xlsx"),
+                "rIdChart1");
+        }
+
+        return stream.ToArray();
+    }
+
+    private static List<string> ChartFormulas(byte[] bytes, string sheetName)
+    {
+        using MemoryStream stream = new(bytes, writable: false);
+        using SpreadsheetDocument document = SpreadsheetDocument.Open(stream, isEditable: false);
+        WorkbookPart workbookPart = document.WorkbookPart!;
+        S.Sheet sheet = workbookPart.Workbook!.Sheets!.Elements<S.Sheet>()
+            .First(candidate => string.Equals(candidate.Name?.Value, sheetName, StringComparison.OrdinalIgnoreCase));
+        WorksheetPart part = (WorksheetPart)workbookPart.GetPartById(sheet.Id!.Value!);
+        return part.DrawingsPart!.ChartParts
+            .SelectMany(chart => chart.ChartSpace!.Descendants<C.Formula>())
+            .Select(formula => formula.Text ?? string.Empty)
+            .ToList();
+    }
+
+    private static string ChartPartUri(byte[] bytes, string sheetName)
+    {
+        using MemoryStream stream = new(bytes, writable: false);
+        using SpreadsheetDocument document = SpreadsheetDocument.Open(stream, isEditable: false);
+        WorkbookPart workbookPart = document.WorkbookPart!;
+        S.Sheet sheet = workbookPart.Workbook!.Sheets!.Elements<S.Sheet>()
+            .First(candidate => string.Equals(candidate.Name?.Value, sheetName, StringComparison.OrdinalIgnoreCase));
+        WorksheetPart part = (WorksheetPart)workbookPart.GetPartById(sheet.Id!.Value!);
+        return part.DrawingsPart!.ChartParts.Single().Uri.ToString();
     }
 }

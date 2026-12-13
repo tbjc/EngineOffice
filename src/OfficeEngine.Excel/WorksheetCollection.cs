@@ -4,6 +4,7 @@ using System.Text;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using A = DocumentFormat.OpenXml.Drawing;
+using C = DocumentFormat.OpenXml.Drawing.Charts;
 using S = DocumentFormat.OpenXml.Spreadsheet;
 using Xdr = DocumentFormat.OpenXml.Drawing.Spreadsheet;
 
@@ -162,14 +163,16 @@ public sealed class WorksheetCollection : IReadOnlyList<Worksheet>
     /// layout, frozen panes, merged cells, filters, validations, print settings, internal hyperlinks
     /// and external hyperlinks of the source. Structured tables are duplicated with new names and
     /// their structured references in the copy are rewritten; drawings made of images are duplicated.
-    /// Comments are duplicated with their authors and their own legacy drawing. Local defined names
-    /// are copied and scoped to the copy; a leading reference to the source sheet is rewritten to the
-    /// new name.
+    /// Charts are duplicated in their own part and the series that point to the source sheet are
+    /// rewritten to point to the copy. Comments are duplicated with their authors and their own
+    /// legacy drawing. Local defined names are copied and scoped to the copy; a leading reference to
+    /// the source sheet is rewritten to the new name.
     /// </para>
     /// <para>
-    /// A worksheet that has related parts this version does not duplicate (charts, controls, a
-    /// background picture, a drawing with linked images, or comments with related parts) cannot be
-    /// copied. The copy is always visible and is not selected: the active tab does not change.
+    /// A worksheet that has related parts this version does not duplicate (controls, a background
+    /// picture, a drawing with linked images, comments with related parts, or a chart with related
+    /// parts such as an embedded workbook or external data) cannot be copied. The copy is always
+    /// visible and is not selected: the active tab does not change.
     /// </para>
     /// </remarks>
     /// <exception cref="ArgumentException">
@@ -208,7 +211,7 @@ public sealed class WorksheetCollection : IReadOnlyList<Worksheet>
         {
             targetPart.Worksheet = clone;
             CopyHyperlinkRelationships(sourcePart, targetPart, clone, sourceLabel);
-            CopyDrawing(sourcePart, targetPart, clone, sourceLabel);
+            CopyDrawing(sourcePart, targetPart, clone, sourceLabel, newName);
             if (sourcePart.WorksheetCommentsPart is not null)
             {
                 CopyComments(sourcePart, targetPart, clone, sourceLabel);
@@ -373,11 +376,17 @@ public sealed class WorksheetCollection : IReadOnlyList<Worksheet>
 
         foreach (IdPartPair pair in drawing.Parts)
         {
-            if (pair.OpenXmlPart is not ImagePart)
+            switch (pair.OpenXmlPart)
             {
-                throw new InvalidOperationException(
-                    $"Worksheet '{sheetName}' cannot be copied because its drawing contains charts or other " +
-                    "parts that this version does not duplicate.");
+                case ImagePart:
+                    break;
+                case ChartPart chart:
+                    EnsureChartCopyable(chart, sheetName);
+                    break;
+                default:
+                    throw new InvalidOperationException(
+                        $"Worksheet '{sheetName}' cannot be copied because its drawing contains parts that " +
+                        "this version does not duplicate.");
             }
         }
 
@@ -419,6 +428,22 @@ public sealed class WorksheetCollection : IReadOnlyList<Worksheet>
         }
     }
 
+    private static void EnsureChartCopyable(ChartPart chart, string sheetName)
+    {
+        if (chart.ChartSpace is null)
+        {
+            throw new InvalidOfficeFileException(
+                $"Worksheet '{sheetName}' has a chart part without a readable chart.");
+        }
+
+        if (chart.Parts.Any() || chart.ExternalRelationships.Any())
+        {
+            throw new InvalidOperationException(
+                $"Worksheet '{sheetName}' cannot be copied because one of its charts has related parts " +
+                "that this version does not duplicate (an embedded workbook, external data or a style).");
+        }
+    }
+
     private static void CopyComments(
         WorksheetPart source,
         WorksheetPart target,
@@ -456,7 +481,8 @@ public sealed class WorksheetCollection : IReadOnlyList<Worksheet>
         WorksheetPart source,
         WorksheetPart target,
         S.Worksheet clonedWorksheet,
-        string sheetName)
+        string sheetName,
+        string newName)
     {
         DrawingsPart? sourceDrawing = source.DrawingsPart;
         S.Drawing? reference = clonedWorksheet.GetFirstChild<S.Drawing>();
@@ -500,7 +526,56 @@ public sealed class WorksheetCollection : IReadOnlyList<Worksheet>
             blip.Embed = newId;
         }
 
+        Dictionary<string, ChartPart> charts = new(StringComparer.Ordinal);
+        foreach (C.ChartReference chartReference in drawingClone.Descendants<C.ChartReference>())
+        {
+            if (chartReference.Id?.Value is not string oldId)
+            {
+                continue;
+            }
+
+            if (!charts.TryGetValue(oldId, out ChartPart? targetChart))
+            {
+                ChartPart sourceChart = (ChartPart)sourceDrawing.GetPartById(oldId);
+                targetChart = targetDrawing.AddNewPart<ChartPart>();
+                targetChart.ChartSpace =
+                    (C.ChartSpace)sourceChart.ChartSpace!.CloneNode(deep: true);
+                RewriteChartSheetReferences(targetChart.ChartSpace, sheetName, newName);
+                charts.Add(oldId, targetChart);
+            }
+
+            chartReference.Id = targetDrawing.GetIdOfPart(targetChart);
+        }
+
         reference.Id = target.GetIdOfPart(targetDrawing);
+    }
+
+    private static void RewriteChartSheetReferences(
+        C.ChartSpace chartSpace,
+        string sourceName,
+        string newName)
+    {
+        string targetPrefix = ExcelDefinedNames.QuoteSheetName(newName) + "!";
+        string quotedSourcePrefix = "'" + sourceName.Replace("'", "''", StringComparison.Ordinal) + "'!";
+        string plainSourcePrefix = sourceName + "!";
+
+        foreach (C.Formula formula in chartSpace.Descendants<C.Formula>())
+        {
+            string? text = formula.Text;
+            if (text is null)
+            {
+                continue;
+            }
+
+            if (text.StartsWith(quotedSourcePrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                formula.Text = targetPrefix + text[quotedSourcePrefix.Length..];
+            }
+            else if (text.StartsWith(plainSourcePrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                formula.Text = targetPrefix + text[plainSourcePrefix.Length..];
+            }
+        }
     }
 
     private Dictionary<string, string> CopyTables(

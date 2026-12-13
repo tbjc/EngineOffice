@@ -223,25 +223,16 @@ declara sin criterio de aceptación y sin el registro de procedencia del ADR 004
 | 8.3 | Excel: copiar hojas con tablas e imágenes | `Copy` duplica las tablas con nombre e `id` nuevos, reescribe sus referencias estructuradas y clona los dibujos de imágenes; gráficos y comentarios se siguen rechazando | Hecho |
 | 8.3.1 | Excel: escribir valores de error | `Cell.Value` acepta `FormulaError` y escribe `t="e"`; los siete códigos se leen como error, los desconocidos como texto, y CSV y rangos los conservan | Hecho |
 | 8.4 | Excel: copiar hojas con comentarios | `Copy` duplica la parte de comentarios y su dibujo VML, conserva autores y remapea `legacyDrawing`; un VML con relaciones propias se rechaza sin residuos | Hecho |
-| 8.5 | Excel: copiar hojas con gráficos | `Copy` duplicaría `ChartPart`, remapearía el ancla y reescribiría las series que apunten a la hoja de origen | Planificado |
+| 8.5 | Excel: copiar hojas con gráficos | `Copy` duplica cada `ChartPart`, reapunta el ancla y reescribe las series que apuntan a la hoja de origen; un gráfico con libro embebido, datos externos o estilo se rechaza sin residuos | Hecho |
 
 Resultados reales: `docs/adr/0044-clean-room-and-provenance.md`,
 `docs/adr/0045-excel-sheet-order-and-csv.md`, `docs/adr/0046-excel-worksheet-copy.md`,
 `docs/adr/0047-excel-worksheet-copy-tables-and-images.md`,
-`docs/adr/0048-excel-error-values.md`, `docs/adr/0049-excel-worksheet-copy-comments.md` y
-`docs/risks-and-dependencies.md`.
+`docs/adr/0048-excel-error-values.md`, `docs/adr/0049-excel-worksheet-copy-comments.md`,
+`docs/adr/0050-excel-worksheet-copy-charts.md` y `docs/risks-and-dependencies.md`.
 
-### 8.5 — Copiar hojas con gráficos (planificado)
+### Siguiente bloque
 
-Alcance previsto para el siguiente incremento:
-
-- Duplicar el `ChartPart` de cada gráfico, clonar el XML del gráfico y reapuntar el `r:id` del ancla
-  del dibujo a la parte nueva.
-- Reescribir en las series las fórmulas que apunten a la hoja de origen para que apunten a la copia.
-- Rechazar con `InvalidOperationException` si el gráfico tiene libro embebido, conexión externa u
-  otra parte que no se duplique.
-- Conservar el original intacto y no dejar partes huérfanas ante un rechazo.
-- Criterio de aceptación mínimo: copia con un gráfico de columnas, serie que apunta a la hoja copiada,
-  original intacto, round-trip y validación con el SDK.
-- Riesgo principal: los gráficos reales pueden traer estilos, colores de tema y libros embebidos; el
-  alcance mínimo cubre el gráfico generado por OfficeEngine, no todos los de Excel.
+Con el 8.5 queda cubierto el alcance de copia de hojas previsto para Excel. El siguiente bloque es
+**M** (PDF y seguridad), que se detallará al abrir su alcance con su propio criterio de aceptación y
+su registro de procedencia.

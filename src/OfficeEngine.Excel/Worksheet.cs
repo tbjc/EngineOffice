@@ -1304,8 +1304,8 @@ public sealed class Worksheet
         ExcelCharts.Build(
             chartPart,
             type,
-            AbsoluteFormula(Name, firstCategoryColumn, firstCategoryRow, LastRowOf(categoriesRange), LastColumnOf(categoriesRange)),
-            AbsoluteFormula(Name, firstValueColumn, firstValueRow, LastRowOf(valuesRange), LastColumnOf(valuesRange)),
+            AbsoluteFormula(Name, firstCategoryColumn, firstCategoryRow, LastColumnOf(categoriesRange), LastRowOf(categoriesRange)),
+            AbsoluteFormula(Name, firstValueColumn, firstValueRow, LastColumnOf(valuesRange), LastRowOf(valuesRange)),
             ReadRangeTexts(categoriesRange),
             ReadRangeNumbers(valuesRange),
             seriesName,

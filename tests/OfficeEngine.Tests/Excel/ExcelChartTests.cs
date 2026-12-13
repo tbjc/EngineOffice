@@ -46,6 +46,8 @@ public sealed class ExcelChartTests
         ExcelChart read = reopened.Worksheets[0].Charts[0];
         Assert.Equal("D2", read.Reference);
         Assert.Equal(ExcelChartType.Column, read.Type);
+        Assert.Equal("$A$2:$A$3", read.CategoriesRange);
+        Assert.Equal("$B$2:$B$3", read.ValuesRange);
         Assert.Equal("Ventas", read.Title);
         Assert.Equal("Total", read.SeriesName);
     }
