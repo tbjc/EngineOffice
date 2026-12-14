@@ -23,7 +23,7 @@
     <Product>OfficeEngine</Product>
     <Company>OfficeEngine contributors</Company>
     <Authors>OfficeEngine contributors</Authors>
-    <VersionPrefix>0.1.0</VersionPrefix>
+    <VersionPrefix>0.1.1</VersionPrefix>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RepositoryType>git</RepositoryType>
     <RepositoryUrl>https://github.com/tbjc/EngineOffice</RepositoryUrl>
